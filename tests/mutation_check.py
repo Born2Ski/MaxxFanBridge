@@ -61,6 +61,16 @@ def run_plugin(name, qml, old, new):
     return False
 import test_presets as tp  # noqa: E402
 import test_vtboard as tb  # noqa: E402
+import test_driver as td  # noqa: E402
+
+
+def reports_by_entry(orig):
+    """v2.1's bug: a report's English entry looked up among the card's translated entries."""
+    def on_state(self, mqtt_key, payload):
+        if mqtt_key in tp.d.BY_MQTT and tp.d.BY_MQTT[mqtt_key] not in self.outputs:
+            return
+        return orig(self, mqtt_key, payload)
+    return on_state
 
 
 def run(name, patch, test):
@@ -319,6 +329,8 @@ def main():
         run_p("presets: save stores every preset", "_store",
               lambda orig: (lambda self, key: [orig(self, k) for k in self.order]),
               tp.test_save_as, owner=tp.d.Presets),
+        run_p("Dutch card ignores reports", "on_state", reports_by_entry,
+              lambda: td.check_dutch_cards(tp.d), owner=tp.d.Fan),
     ]
     card, page = "MaxxFanBridge_Card.qml", "MaxxFanBridge_Fan.qml"
     results += [

@@ -328,7 +328,8 @@ class Fan:
             except ValueError:
                 pass
             return
-        if mqtt_key not in BY_MQTT or BY_MQTT[mqtt_key] not in self.outputs:
+        # compare control keys: self.outputs holds the translated entries, BY_MQTT the English ones
+        if mqtt_key not in BY_MQTT or BY_MQTT[mqtt_key][0] not in self.keys:
             return
         try:
             value = int(float(payload))

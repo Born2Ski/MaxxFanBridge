@@ -291,7 +291,7 @@ def check_dutch_cards(d):
     cfg = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
     cfg.read_string("[gui]\nlanguage = nl\n[fan1]\nname = Keuken\nbackend = vanturtle-wifi\n")
     assert d.language(cfg) == "nl"
-    fan, _worker = d.make_vtwifi_fan("fan1", cfg, None, 60, lambda *a: None)
+    fan, worker = d.make_vtwifi_fan("fan1", cfg, None, 60, lambda *a: None)
     svc, out = fan.svc, "/SwitchableOutput/"
     assert svc["/CustomName"] == "Keuken" and svc[out + "fan/Settings/Group"] == "Keuken"
     names = {k: svc[out + k + "/Name"] for k in d.VANTURTLE_KEYS}
@@ -299,6 +299,12 @@ def check_dutch_cards(d):
                      "lid": "Klep open", "mode": "Modus"}, names
     assert svc[out + "direction/Settings/Labels"] == ["Inblazen", "Afzuigen"]
     assert svc[out + "mode/Settings/Labels"] == ["Handmatig", "Automatisch"]
+    # What the controller reports reaches the Dutch card (v2.1 dropped every report: it looked
+    # the English entry up among the translated ones). Found on the Pi with the Keuken fan.
+    for leaf, payload in (("on", "1"), ("speed", "9"), ("dir", "1")):
+        worker.on_message(leaf, payload)
+    shown = (svc["/Connected"], svc[out + "fan/State"], svc[out + "speed/Dimming"], svc[out + "direction/Dimming"])
+    assert shown == (1, 1, 90, 1), "Dutch card ignores the controller's reports: %r" % (shown,)
     presets = d.Presets([("cooking", "Koken", {"fan1": None})], {"fan1": fan}, None, language="nl")
     assert presets.svc["/CustomName"] == "Alle fans" and presets.svc[out + "save/Name"] == "Opslaan als"
     for t in d.TEXTS.values():  # every language has every text
