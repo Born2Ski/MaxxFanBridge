@@ -210,6 +210,53 @@ def w_auto_keeps_wishes(vw):
     vw.VtWifiFan.command = command
 
 
+def w_power_up_every_start(vw):
+    def first_contact(self):
+        self.power_up_pending = self.boot_id is not None  # a driver restart too
+        self.last_boot = self.boot_id
+        self._save()
+    vw.VtWifiFan._first_contact_since_boot = first_contact
+
+
+def w_no_power_up(vw):
+    def first_contact(self):
+        self.last_boot = self.boot_id
+        self._save()
+    vw.VtWifiFan._first_contact_since_boot = first_contact
+
+
+def w_power_up_keeps_memory(vw):
+    orig = vw.VtWifiFan._first_contact_since_boot
+
+    def first_contact(self):
+        kept = dict(self.saved)
+        orig(self)
+        self.saved = kept  # trusted although it is from before the power cut
+    vw.VtWifiFan._first_contact_since_boot = first_contact
+
+
+def w_lid_before_off(vw):
+    vw.ORDER = ("mode", "lid", "on", "dir", "speed")
+
+
+def w_reports_forgotten(vw):
+    orig = vw.VtWifiFan._load
+
+    def load(self):
+        orig(self)
+        self.saved = {}
+    vw.VtWifiFan._load = load
+
+
+def w_memory_stops_commands(vw):
+    orig = vw.VtWifiFan._load
+
+    def load(self):
+        orig(self)
+        self.reported.update(self.saved)  # remembered values taken as reported
+    vw.VtWifiFan._load = load
+
+
 def run_p(name, attr, value, test, owner=None):
     """The same for presets: replace one attribute of the driver for the duration of a test."""
     owner = owner or tp.d
@@ -314,6 +361,15 @@ def main():
         run_w("WiFi: Auto resent", w_resend_auto, w.test_auto_is_never_repeated),
         run_w("WiFi: swap_direction ignored", w_kw(dir_swapped=False), w.test_swap_direction),
         run_w("WiFi: lid unknown at first start", w_lid_unknown_at_start, w.test_first_start_assumes_lid_closed),
+        run_w("WiFi: ignore off_closes_lid", w_kw(off_closes_lid=False), w.test_off_closes_lid),
+        run_w("WiFi: power-up at every restart", w_power_up_every_start, w.test_after_a_pi_start_fan_off_and_lid_closed),
+        run_w("WiFi: nothing after a Pi start", w_no_power_up, w.test_after_a_pi_start_fan_off_and_lid_closed),
+        run_w("WiFi: memory trusted after power cut", w_power_up_keeps_memory,
+              w.test_after_a_pi_start_fan_off_and_lid_closed),
+        run_w("WiFi: lid before the fan is off", w_lid_before_off, w.test_after_a_pi_start_fan_off_and_lid_closed),
+        run_w("WiFi: reports not remembered", w_reports_forgotten, w.test_restart_shows_the_last_reports),
+        run_w("WiFi: stop not seen after restart", w_reports_forgotten, w.test_off_closes_lid),
+        run_w("WiFi: memory stops commands", w_memory_stops_commands, w.test_restart_shows_the_last_reports),
     ]
     results += [
         run_p("presets: speed before leaving Auto", "PRESET_ORDER", ("fan", "lid", "direction", "speed", "mode"),

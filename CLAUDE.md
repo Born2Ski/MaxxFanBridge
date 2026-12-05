@@ -101,14 +101,20 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   instead of pressing twice. Beeps are never remembered on either side, so outages cannot push a
   real key out of the ESP32's memory (a stress test found that bug). Online = retained `status`
   online, a `state`/`done` within 35 s, and `i2c` true.
-- `vtwifi.py` (option W): the controller uses one retained topic per field for state *and* commands.
-  So: drop our own echoes; a touch becomes a *wish* shown until the controller reports it; **one
-  command in flight**, sent only after `quiet_s` of controller silence (its echo-suppress window drops
-  everything); `on` and `speed` resent once, `dir`, `lid` and `auto` never (toggles, or maybe:
-  VanTurtle documents neither); never re-send after a report (don't fight the keypad); leave Auto
-  first; lid is a persisted belief, assumed closed on the first start; online = a live
-  (non-retained) message within 150 s. `swap_direction` flips dir 0/1 (VanTurtle: "0 = maybe
-  forward"). Source: https://vanturtle.com/vtsc-docs/smart-controller-wifi-firmware/
+- `vtwifi.py` (option W): the controller uses one topic per field for state *and* commands; seen on
+  the Pi: not retained, keepalive only between changes, all four values after each command
+  (unchanged ones too). So: drop our own echoes; a touch becomes a *wish* shown until the controller
+  reports it; **one command in flight**, sent only after `quiet_s` of controller silence (its
+  echo-suppress window drops everything); `on` and `speed` resent once, `dir`, `lid` and `auto`
+  never (toggles, or maybe: VanTurtle documents neither); never re-send after a report (don't fight
+  the keypad); leave Auto first; lid is a persisted belief, assumed closed on the first start;
+  `on_opens_lid` / `off_closes_lid` (Keuken: off closes, seen) move the belief on a live start/stop;
+  the last reports are persisted too and only *shown* after a restart (`saved`, also the "before"
+  for start/stop); the first contact after each Pi start (Linux boot_id in the state file; none
+  stored = no action) wishes `on 0` + `lid 0` at the next quiet moment, a touch cancels it, and the
+  pre-cut `saved` is dropped; online = a live (non-retained) message within 150 s. `swap_direction`
+  flips dir 0/1 (VanTurtle: "0 = maybe forward"). Source:
+  https://vanturtle.com/vtsc-docs/smart-controller-wifi-firmware/
 - **Closing the lid switches the fan off** (owner's rule): `Fan._stop_before_closing` sends `on 0`
   before every `lid 0`, from the GUI and from presets, for every backend; opening the lid starts
   nothing. Presets therefore refuse `intake/exhaust N closed`.
@@ -151,12 +157,13 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
 `test_driver.load_driver()` installs fake `dbus`, `gi.repository.GLib`, `vedbus`, `settingsdevice`
 and `paho` modules and loads the driver from its path (the filename has dashes). Other tests reuse
 it. Backends are tested against simulators: `SimFan` (test_vanturtle) and `Broker` + `SimController`
-(test_vtwifi, which models VanTurtle's documented MQTT behaviour, direction both as toggle and
-absolute, and lost messages). Time is a fake clock, never sleep. Temp files go in `.build/test-tmp`.
-`test_vtwifi.test_random_sequences` and `test_vtboard.test_random_lossy_link(seeds=…)` are property
-tests; when changing option W or E logic, also run them with a few thousand more seeds.
-When adding behaviour, add a mutant to `mutation_check.py` that a test must catch; `e_source` mutates
-`vtboard.py` source text and fails loudly if the text no longer matches.
+(test_vtwifi, which models VanTurtle's documented MQTT behaviour plus what the Pi showed: `silent`,
+`burst`, `off_closes_lid`; direction both as toggle and absolute, and lost messages). Time is a fake
+clock, never sleep. Temp files go in `.build/test-tmp`. `test_vtwifi.test_random_sequences` and
+`test_vtboard.test_random_lossy_link(seeds=…)` are property tests; when changing option W or E
+logic, also run them with a few thousand more seeds. When adding behaviour, add a mutant to
+`mutation_check.py` that a test must catch; `e_source` mutates `vtboard.py` source text and fails
+loudly if the text no longer matches.
 
 ## Other parts
 

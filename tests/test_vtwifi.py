@@ -2,12 +2,15 @@
 
 The simulated controller behaves as VanTurtle documents its WiFi firmware: one retained topic
 per field in both directions, full state on connect, a keepalive, an echo-suppress window
-after each of its own publishes, and a lid that only toggles. Direction and Auto are run both
+after each of its own publishes, and a lid that only toggles. It can also behave as the Keuken
+controller did on the Pi: nothing retained or announced (Rig silent), all four values after
+each command (burst), and a fan that closes its lid when it stops (off_closes_lid). Direction and Auto are run both
 as a toggle and as an absolute value, since VanTurtle does not say which they are.
 
     python3 tests/test_vtwifi.py
 """
 import configparser
+import json
 import os
 import random
 import sys
@@ -65,11 +68,13 @@ class SimController:
 
     def __init__(self, broker, clock, on=0, speed=3, direction=0, auto=0, lid=0,
                  dir_toggles=True, auto_toggles=False, on_opens_lid=False, suppress_s=0.5,
-                 report_steps=False):
+                 report_steps=False, off_closes_lid=False, burst=False):
         self.b, self.clock = broker, clock
         self.on, self.speed, self.dir, self.auto, self.lid = on, speed, direction, auto, lid
         self.dir_toggles, self.auto_toggles, self.on_opens_lid = dir_toggles, auto_toggles, on_opens_lid
         self.suppress_s, self.report_steps = suppress_s, report_steps
+        self.off_closes_lid = off_closes_lid  # the Keuken fan: stopping closes the lid
+        self.burst = burst  # after a command all four values, also unchanged ones (seen on the Pi)
         self.last_pub = None
         self.drop_next = 0  # commands lost, as if the WiFi dropped them
         self.dropped = []
@@ -83,6 +88,12 @@ class SimController:
     def alive(self):
         self.b.publish("ctl", P + "/alive", "1")
         self.last_pub = self.clock()
+
+    def announce(self):
+        """Its values, live: VanTurtle documents full state on connect, so after the Pi starts
+        they come once the broker is back (not seen on the Pi yet)."""
+        for leaf in ("on", "speed", "dir", "auto"):
+            self._pub(leaf)
 
     def _pub(self, leaf):
         value = {"on": self.on, "speed": self.speed, "dir": self.dir, "auto": self.auto}[leaf]
@@ -121,6 +132,9 @@ class SimController:
             self.set_on(int(payload))
         elif leaf == "auto":
             self.set_auto(self.auto ^ 1 if self.auto_toggles else int(payload))
+        if self.burst and leaf != "lid":
+            for name in ("speed", "dir", "auto", "on"):
+                self._pub(name)
 
     # also what the ceiling keypad does
     def set_on(self, value):
@@ -128,6 +142,9 @@ class SimController:
             self.on = value
             if value and self.on_opens_lid and not self.lid:
                 self.lid = 1
+                self.lid_moves.append(self.clock())
+            if not value and self.off_closes_lid and self.lid:
+                self.lid = 0
                 self.lid_moves.append(self.clock())
             self._pub("on")
 
@@ -143,7 +160,11 @@ class SimController:
 
 
 class Rig:
-    def __init__(self, sim_kw=None, fan_kw=None, connect=True):
+    """connect: the controller announces its state (retained) before the driver subscribes.
+    silent: it connects without announcing anything, as the real one seemed to; only its
+    keepalive and changes come."""
+
+    def __init__(self, sim_kw=None, fan_kw=None, connect=True, silent=False):
         self.clock = Clock()
         self.b = Broker()
         self.sim = SimController(self.b, self.clock, **(sim_kw or {}))
@@ -151,7 +172,9 @@ class Rig:
         self.fan = vtwifi.VtWifiFan(
             "fan1", P, lambda topic, payload: self.b.publish("drv", topic, payload),
             self.shown.__setitem__, self.online_log.append, clock=self.clock, **(fan_kw or {}))
-        if connect:
+        if silent:
+            self.b.subscribe("ctl", P, self.sim._receive)
+        elif connect:
             self.sim.connect()
             self.b.flush()
         self.b.subscribe("drv", P, lambda t, p, r: self.fan.on_message(t[len(P) + 1:], p, r))
@@ -190,7 +213,8 @@ def test_parse():
 def test_start_retained_then_live():
     r = Rig(sim_kw=dict(on=1, speed=6, direction=1, auto=0))
     # The controller's state was retained: shown at once, but not online until it speaks live.
-    assert r.shown == {"on": 1, "speed": 60, "dir": 1, "mode": 0}, r.shown
+    # The lid belief is shown from the start too.
+    assert r.shown == {"on": 1, "speed": 60, "dir": 1, "mode": 0, "lid": 0}, r.shown
     assert r.online_log == [] and not r.fan.online
     r.run(60)  # first keepalive
     assert r.online_log == [True] and r.fan.online
@@ -352,6 +376,157 @@ def test_lid_belief_settle_and_persistence():
     assert r.drv().count(("lid", "1")) == 2 and r.sim.lid == 0
 
 
+def state_file(name, content=None):
+    """A state file in .build/test-tmp, removed first; with content, written."""
+    os.makedirs(TMP, exist_ok=True)
+    path = os.path.join(TMP, name)
+    if os.path.exists(path):
+        os.remove(path)
+    if content is not None:
+        with open(path, "w") as f:
+            json.dump(content, f)
+    return path
+
+
+def read_state(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def test_restart_shows_the_last_reports():
+    """The real controller neither retains its state nor repeats it. After a restart the card
+    shows what it reported before, until it reports again. Only shown: commands still go out
+    as if nothing were known, since the fan may have changed meanwhile."""
+    path = state_file("vtwifi-reports.json")
+    r = Rig(sim_kw=dict(on=1, speed=9, direction=1), fan_kw=dict(state_file=path))
+    r.run(60)
+    assert read_state(path)["reported"] == {"on": 1, "speed": 90, "dir": 1, "mode": 0}, read_state(path)
+    r2 = Rig(sim_kw=dict(on=1, speed=9, direction=1), fan_kw=dict(state_file=path), silent=True)
+    assert r2.shown == {"on": 1, "speed": 90, "dir": 1, "mode": 0, "lid": 0}, "shown at once, greyed"
+    r2.run(60)
+    assert r2.fan.online and r2.shown["speed"] == 90 and r2.shown["dir"] == 1, r2.shown
+    assert r2.drv() == [], "nothing is sent at a driver restart"
+    r2.touch("on", 1)  # the card already says on; the GUI writes it anyway, e.g. from a preset
+    assert r2.drv() == [("on", "1")], "remembered values must not stop a command"
+    r2.run(30)
+    r2.sim.set_on(0)  # the keypad: a live report replaces the remembered value
+    r2.b.flush()
+    assert r2.shown["on"] == 0 and read_state(path)["reported"]["on"] == 0
+    # A damaged or foreign file is ignored, not fatal.
+    for junk in ("[1, 2]", '{"lid": 1, "reported": {"speed": 95, "on": "1", "x": 1}, "boot": 7}'):
+        with open(path, "w") as f:
+            f.write(junk)
+        fan = vtwifi.VtWifiFan("fan1", P, None, {}.__setitem__, None, state_file=path)
+        assert fan.saved == {} and fan.last_boot is None
+
+
+def test_after_a_pi_start_fan_off_and_lid_closed():
+    """Owner's rule: after a power cut, the first time the controller is heard, the fan is
+    switched off and then the lid closed. A restart of the driver alone moves nothing; nor does
+    the first start with nothing remembered (a fresh install, the update from v2.2)."""
+    sim = dict(on=1, speed=5, direction=1, lid=1)
+    path = state_file("vtwifi-boot.json", {"lid": 1})  # what v2.2 left: no boot noted yet
+    r = Rig(sim_kw=sim, fan_kw=dict(state_file=path, boot_id="boot-1", lid_settle_s=0), silent=True)
+    r.run(120)
+    assert r.drv() == [] and r.sim.on == 1, "nothing remembered: not a power cut"
+    assert read_state(path)["boot"] == "boot-1" and read_state(path)["lid"] == 1
+    r = Rig(sim_kw=sim, fan_kw=dict(state_file=path, boot_id="boot-1", lid_settle_s=0), silent=True)
+    r.run(120)
+    assert r.drv() == [] and r.sim.on == 1, "same start of the Pi: a driver restart moves nothing"
+
+    r = Rig(sim_kw=sim, fan_kw=dict(state_file=path, boot_id="boot-2", lid_settle_s=0), silent=True)
+    r.run(19)  # the clock starts at 1000; the keepalive comes at whole minutes
+    assert r.drv() == [], "nothing before the controller is heard"
+    r.run(1)  # its keepalive: first contact since the Pi started
+    assert r.drv() == [], "the controller has just spoken: wait for its quiet gap"
+    r.run(30)
+    assert r.drv() == [("on", "0"), ("lid", "1")], "fan off first, then the lid: %r" % r.drv()
+    assert (r.sim.on, r.sim.lid, r.fan.lid) == (0, 0, 0)
+    assert r.shown["on"] == 0 and r.shown["lid"] == 0 and r.fan.wish == {}
+    assert read_state(path)["boot"] == "boot-2" and read_state(path)["lid"] == 0
+    r = Rig(sim_kw=dict(sim, on=0, lid=0), fan_kw=dict(state_file=path, boot_id="boot-2"), silent=True)
+    r.run(120)
+    assert r.drv() == [], "once per start of the Pi"
+
+    # Lid already believed closed: only the fan is switched off. In Auto: Auto is left first.
+    path = state_file("vtwifi-boot.json", {"lid": 0, "boot": "boot-2"})
+    r = Rig(sim_kw=dict(on=1, auto=1, lid=1), fan_kw=dict(state_file=path, boot_id="boot-3"))
+    r.run(90)
+    assert r.drv() == [("auto", "0"), ("on", "0")], r.drv()
+    assert (r.sim.auto, r.sim.on) == (0, 0)
+
+    # A fan that closes its lid when it stops (off_closes_lid = yes). The Pi alone restarted and
+    # the fan kept running: its values come on reconnect, so the off is seen to close the lid.
+    closing = dict(sim, off_closes_lid=True, burst=True)
+    fan_kw = dict(off_closes_lid=True, lid_settle_s=12)
+    path = state_file("vtwifi-boot.json", {"lid": 1, "boot": "boot-4"})
+    r = Rig(sim_kw=closing, fan_kw=dict(fan_kw, state_file=path, boot_id="boot-5"), silent=True)
+    r.run(19)
+    r.sim.announce()
+    r.run(40)
+    assert r.drv() == [("on", "0")], "the off closed the lid; a toggle would open it: %r" % r.drv()
+    assert (r.sim.on, r.sim.lid, r.fan.lid, len(r.sim.lid_moves)) == (0, 0, 0, 1)
+    # A real power cut: the fan comes back off, the lid where it was. What was remembered from
+    # before the cut ("on") must not count: the controller repeats "off" after the command,
+    # which is no stop, so the open lid still gets its toggle.
+    path = state_file("vtwifi-boot.json", {"lid": 1, "reported": {"on": 1, "speed": 50, "dir": 1, "mode": 0},
+                                            "boot": "boot-5"})
+    r = Rig(sim_kw=dict(closing, on=0), fan_kw=dict(fan_kw, state_file=path, boot_id="boot-6"), silent=True)
+    r.run(60)
+    assert r.drv() == [("on", "0"), ("lid", "1")], r.drv()
+    assert (r.sim.on, r.sim.lid, r.fan.lid) == (0, 0, 0)
+
+    # Someone touches the card before the quiet gap is over: they decide, nothing else is sent.
+    path = state_file("vtwifi-boot.json", {"lid": 1, "boot": "boot-6"})
+    r = Rig(sim_kw=sim, fan_kw=dict(state_file=path, boot_id="boot-7", lid_settle_s=0), silent=True)
+    r.run(20)  # first contact at the keepalive; the quiet gap has not passed yet
+    assert r.fan.online and r.fan.power_up_pending
+    r.touch("speed", 30)
+    r.run(60)
+    assert r.drv() == [("speed", "3")] and (r.sim.on, r.sim.lid) == (1, 1), r.drv()
+
+
+def test_off_closes_lid():
+    """The Keuken fan closes its lid by itself when it stops (seen on the Pi): Klep open Uit,
+    which switches the fan off first, closed the lid and the driver's toggle opened it again."""
+    for burst in (False, True):
+        r = Rig(sim_kw=dict(on=1, speed=4, lid=1, off_closes_lid=True, burst=burst),
+                fan_kw=dict(off_closes_lid=True, lid_settle_s=12))
+        r.fan.lid = 1
+        r.run(60)
+        r.touch("on", 0)  # Klep open Uit: Fan._stop_before_closing, then the lid
+        r.touch("lid", 0)
+        assert r.shown["lid"] == 0 and r.shown["on"] == 0
+        r.run(30)
+        assert r.drv() == [("on", "0")], "the off closes the lid; no toggle after it: %r" % r.drv()
+        assert (r.sim.on, r.sim.lid, r.fan.lid, r.shown["lid"], len(r.sim.lid_moves)) == (0, 0, 0, 0, 1)
+        # Fan off and lid open (a preset's "off open" does that): closing takes the toggle.
+        r.touch("lid", 1)
+        r.run(15)
+        assert r.sim.lid == 1 and r.fan.lid == 1
+        r.touch("on", 0)  # sent again although the card says off (Fan._stop_before_closing)
+        r.touch("lid", 0)
+        r.run(30)
+        assert r.sim.lid == 0 and r.fan.lid == 0 and r.drv()[-1] == ("lid", "1"), r.drv()
+    # Ventilator Uit alone, or Off on the keypad: the card shows the lid closed as well.
+    r = Rig(sim_kw=dict(on=1, lid=1, off_closes_lid=True), fan_kw=dict(off_closes_lid=True))
+    r.fan.lid = 1
+    r.run(60)
+    r.sim.set_on(0)
+    r.b.flush()
+    assert r.shown["lid"] == 0 and r.fan.lid == 0
+    # After a driver restart the controller has not spoken yet; the remembered "on" tells that
+    # the fan was running, so its "off" is a stop.
+    path = state_file("vtwifi-off.json", {"lid": 1, "reported": {"on": 1, "speed": 40, "dir": 0, "mode": 0}})
+    r = Rig(sim_kw=dict(on=1, speed=4, lid=1, off_closes_lid=True, burst=True),
+            fan_kw=dict(off_closes_lid=True, state_file=path), silent=True)
+    r.run(60)
+    r.touch("on", 0)
+    r.touch("lid", 0)
+    r.run(30)
+    assert r.drv() == [("on", "0")] and (r.sim.lid, r.fan.lid) == (0, 0), r.drv()
+
+
 def test_on_opens_lid():
     r = Rig(sim_kw=dict(on=0, lid=0, on_opens_lid=True), fan_kw=dict(on_opens_lid=True, lid_settle_s=12))
     r.fan.lid = 0
@@ -425,20 +600,22 @@ def test_stale_echo_expires():
     assert r.shown["speed"] == 70, "an expired echo must not swallow a real report"
 
 
-def test_random_sequences():
+def test_random_sequences(seeds=range(300)):
     """Whatever is touched and whatever gets lost, once things settle the card shows the fan
     as it is (except a lost lid toggle, which nothing can detect). When nothing is lost, the
     fan ends where the last touches asked."""
     keys = ("on", "speed", "dir", "lid", "mode")
-    for seed in range(300):
+    for seed in seeds:
         rnd = random.Random(seed)
         start = dict(on=rnd.randint(0, 1), speed=rnd.randint(1, 10), direction=rnd.randint(0, 1),
                      auto=rnd.randint(0, 1), lid=rnd.randint(0, 1))
         opens = rnd.random() < 0.5
+        closes = rnd.random() < 0.5
         lossy = rnd.random() < 0.5
         r = Rig(sim_kw=dict(start, dir_toggles=rnd.random() < 0.5, auto_toggles=rnd.random() < 0.5,
-                            on_opens_lid=opens, report_steps=rnd.random() < 0.5),
-                fan_kw=dict(on_opens_lid=opens, lid_settle_s=rnd.choice((0, 12))))
+                            on_opens_lid=opens, off_closes_lid=closes, burst=rnd.random() < 0.5,
+                            report_steps=rnd.random() < 0.5),
+                fan_kw=dict(on_opens_lid=opens, off_closes_lid=closes, lid_settle_s=rnd.choice((0, 12))))
         r.fan.lid = start["lid"]
         r.run(60)
         last = {}
@@ -458,6 +635,8 @@ def test_random_sequences():
                 last[key] = value
                 if key == "on" and value == 1 and opens:
                     last.pop("lid", None)  # switching on opens the lid: no fixed expectation
+                if key == "on" and value == 0 and closes:
+                    last.pop("lid", None)  # stopping closes it, if the fan was running
             r.run(rnd.choice((0, 1, 3, 15)))
         r.sim.drop_next = 0
         r.run(90)

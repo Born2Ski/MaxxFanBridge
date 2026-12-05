@@ -62,6 +62,12 @@ How the cards behave:
 - **Klep dicht switches the fan off.** Closing the lid first sends "fan off", then closes it,
   so the fan never runs against a closed lid. "Off" is sent even when the card already shows
   the fan off, in case the keypad started it. **Klep open only opens**: the fan stays as it is.
+  A fan that closes its lid itself when it stops (Keuken, `off_closes_lid = yes`) gets no lid
+  command after the off.
+- **After a restart of the driver** (an update, a settings change) nothing moves and the cards
+  show the last values the controllers reported, until they report again. **After the Pi
+  starts** (a power cut, a reboot), the first time a controller is heard its fan is switched off
+  and its lid closed; a touch within the first seconds cancels that.
 - **Klep the wrong way round**: press Open/Close on the ceiling keypad or the remote once, so
   the fan matches the card. Tapping the card does not help: it sends a toggle.
 - Touching Ventilator, Snelheid, Richting or Klep while the fan is in Automatisch switches it to

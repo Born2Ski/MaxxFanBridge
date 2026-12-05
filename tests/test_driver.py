@@ -301,6 +301,7 @@ def check_dutch_cards(d):
     assert svc[out + "mode/Settings/Labels"] == ["Handmatig", "Automatisch"]
     # What the controller reports reaches the Dutch card (v2.1 dropped every report: it looked
     # the English entry up among the translated ones). Found on the Pi with the Keuken fan.
+    worker.state_file = None  # reports are remembered; not in the source folder
     for leaf, payload in (("on", "1"), ("speed", "9"), ("dir", "1")):
         worker.on_message(leaf, payload)
     shown = (svc["/Connected"], svc[out + "fan/State"], svc[out + "speed/Dimming"], svc[out + "direction/Dimming"])

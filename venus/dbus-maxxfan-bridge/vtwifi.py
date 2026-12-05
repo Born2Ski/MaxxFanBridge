@@ -2,9 +2,10 @@
 
 The controller sits in the fan, presses the fan's keys through the RJ45 wall-control jack and
 measures the fan's current. Its MQTT interface has one topic per field, used in both
-directions: it publishes its state there (retained, QoS 1) and acts on what others publish
-there. The topics are typed into the controller's web page, all under one prefix
-(hardware/vanturtle-smart-controller.md):
+directions: it publishes its state there (QoS 1) and acts on what others publish there. The
+topics are typed into the controller's web page, all under one prefix
+(hardware/vanturtle-smart-controller.md). Its state is not retained (seen on the Pi with the
+Keuken controller), and it does not repeat it: between changes only the keepalive comes.
 
   <prefix>/on     0/1     state and command   fan running, sensed by the controller
   <prefix>/speed  1..10   state and command
@@ -28,7 +29,15 @@ Consequences handled here:
   intake and 1 as exhaust; dir_swapped (swap_direction in config.ini) turns that round.
 - The lid is a belief, kept in the state file; on the very first start it is assumed closed.
   It is toggled only when the wish differs from the belief, and never sooner than
-  lid_settle_s after the last lid movement.
+  lid_settle_s after the last lid movement. on_opens_lid and off_closes_lid say whether the fan
+  moves the lid itself when it starts or stops (the Keuken fan closes it when it stops).
+- The last values the controller reported are kept in the state file too. After a restart the
+  card shows them until the controller reports again; the sending logic only uses live reports.
+- After the Pi starts (a power cut, a reboot), the first time the controller is heard, the fan
+  is switched off and the lid closed (owner's rule), once the controller is quiet; a touch
+  before then cancels it. Linux's boot id, kept in the state file, tells a start of the Pi
+  from a restart of the driver alone (an update, a config change), which moves nothing.
+  Closing relies on the lid belief: if the keypad moved the lid since, the toggle opens it.
 - Online means a live (not retained) message arrived within alive_timeout_s.
 
 Everything runs on the D-Bus main loop: the driver calls on_message() for each MQTT message,
@@ -48,6 +57,23 @@ ORDER = ("mode", "on", "lid", "dir", "speed")  # leave Auto first; speed and dir
 RESENDABLE = ("on", "speed")  # absolute: sending twice is harmless. Auto may be a toggle
 TRUE = ("1", "true", "on", "yes")
 FALSE = ("0", "false", "off", "no")
+BOOT_ID = "/proc/sys/kernel/random/boot_id"  # Linux: a new random id at every start
+
+
+def read_boot_id(path=BOOT_ID):
+    """This start of the Pi, or None where the system has no boot id."""
+    try:
+        with open(path) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def valid(key, value):
+    """A value in driver terms (speed in %), as kept in the state file."""
+    if type(value) is not int:
+        return False
+    return value in range(10, 101, 10) if key == "speed" else value in (0, 1)
 
 
 def parse(key, payload):
@@ -76,12 +102,14 @@ def encode(key, value):
 
 class VtWifiFan:
     def __init__(self, fan_id, prefix, publish, report, set_online, state_file=None,
-                 on_opens_lid=None, lid_settle_s=12.0, confirm_s=10.0, quiet_s=2.0,
-                 alive_timeout_s=150.0, echo_s=5.0, dir_swapped=False, clock=time.monotonic):
+                 on_opens_lid=None, off_closes_lid=None, lid_settle_s=12.0, confirm_s=10.0,
+                 quiet_s=2.0, alive_timeout_s=150.0, echo_s=5.0, dir_swapped=False, boot_id=None,
+                 clock=time.monotonic):
         self.id, self.prefix = fan_id, prefix.rstrip("/")
         self._publish, self.report, self._set_online = publish, report, set_online
         self.state_file = state_file
         self.on_opens_lid = on_opens_lid  # True / False / None = not known yet
+        self.off_closes_lid = off_closes_lid  # the same for stopping (the Keuken fan: yes)
         self.lid_settle_s, self.confirm_s, self.quiet_s = lid_settle_s, confirm_s, quiet_s
         self.alive_timeout_s, self.echo_s = alive_timeout_s, echo_s
         self.dir_swapped = dir_swapped  # controller's dir 0 means exhaust
@@ -96,7 +124,12 @@ class VtWifiFan:
         self.last_live = None  # last message from the controller (not our echo)
         self.last_sent = None
         self.online = False
+        self.saved = {}  # last reported values, also from before a restart: only shown
+        self.boot_id = boot_id  # this start of the Pi; None: unknown, nothing is done at start
+        self.last_boot = None  # the start of the Pi when this controller was first heard
+        self.power_up_pending = False  # fan off and lid closed at the next quiet moment
         self._load()
+        self._show_all()  # the remembered values, greyed until the controller speaks
 
     def __repr__(self):
         return "VtWifiFan(%s, %s)" % (self.id, self.prefix)
@@ -114,6 +147,7 @@ class VtWifiFan:
                 self._set_online(True)
                 self._show_all()
                 log.info("%s: controller online at %s", self.id, self.prefix)
+                self._first_contact_since_boot()
         key = KEY.get(leaf)
         if key is None:
             return  # alive, voltage, current, power, anything else
@@ -124,9 +158,16 @@ class VtWifiFan:
         if key == "dir" and self.dir_swapped:
             value = 1 - value
         old = self.reported[key]
+        if old is None:
+            old = self.saved.get(key)  # not heard since the restart: what it reported before
         self.reported[key] = value
+        if self.saved.get(key) != value:
+            self.saved[key] = value
+            self._save()
         if not retained and old == 0 and value == 1:
             self._started(key, now)
+        elif not retained and key == "on" and old == 1 and value == 0:
+            self._stopped(now)
         if self.inflight and self.inflight[0] == key and self.inflight[1] == value:
             self.inflight = None  # confirmed
         if self.wish.get(key) == value and not (self.inflight and self.inflight[0] == key):
@@ -149,13 +190,42 @@ class VtWifiFan:
                 if "lid" not in self.wish:
                     self.report("lid", 1)
 
+    def _stopped(self, now):
+        """The fan stopped. When off_closes_lid says so, the fan closes the lid by itself: a
+        lid toggle now would open it again. Not known: the lid may be moving now."""
+        if self.off_closes_lid is False:
+            return
+        self.last_lid_motion = now
+        if self.off_closes_lid and self.lid != 0:
+            self.lid = 0
+            self._save()
+            if "lid" not in self.wish:
+                self.report("lid", 0)
+
+    def _first_contact_since_boot(self):
+        """After a power cut nobody knows what the fan did: the first time the controller is
+        heard after the Pi started, switch the fan off and close the lid (in _pump, once the
+        controller is quiet). Nothing remembered (a fresh install, the update from v2.2) is no
+        power cut: the boot is only noted."""
+        if self.boot_id is None or self.boot_id == self.last_boot:
+            return  # boot unknown, or heard before since the Pi started: a driver restart
+        if self.last_boot is not None:
+            self.power_up_pending = True
+            self.saved = {}  # from before the power cut: no guide to what the fan does now
+        self.last_boot = self.boot_id
+        self._save()
+
     def broker_lost(self):
         self._go_offline("MQTT broker connection lost")
 
     # ---- GUI -> fan --------------------------------------------------------
 
     def command(self, key, value):
-        value = int(value)
+        self.power_up_pending = False  # someone is there and decides
+        self._add_wish(key, int(value))
+        self._pump(self.clock())
+
+    def _add_wish(self, key, value):
         if key == "mode" and value == 1:
             for other in [k for k in self.wish if k != "mode"]:
                 del self.wish[other]  # the fan's thermostat takes over
@@ -165,7 +235,6 @@ class VtWifiFan:
             self.report("mode", 0)
         self.wish[key] = value
         self.report(key, value)
-        self._pump(self.clock())
 
     # ---- sending, one command at a time ------------------------------------
 
@@ -195,6 +264,11 @@ class VtWifiFan:
                 self._show(key)
         if not quiet:
             return
+        if self.power_up_pending:  # first contact since the Pi started, now quiet
+            self.power_up_pending = False
+            log.info("%s: first contact since the Pi started: fan off, lid closed", self.id)
+            self._add_wish("on", 0)  # ORDER sends it before the lid, leaving Auto first if needed
+            self._add_wish("lid", 0)  # a toggle only if the belief says open
         for key in ORDER:
             if key not in self.wish:
                 continue
@@ -217,6 +291,8 @@ class VtWifiFan:
             self.inflight = [key, target, now + self.confirm_s, 1 if key in RESENDABLE else 0]
             if key == "on" and target == 1 and self.on_opens_lid is not False:
                 self.last_lid_motion = now
+            if key == "on" and target == 0 and self.off_closes_lid is not False:
+                self.last_lid_motion = now  # a lid toggle waits until the stop is reported
             return
 
     def _encode(self, key, value):
@@ -260,7 +336,12 @@ class VtWifiFan:
         log.warning("%s: controller offline (%s)", self.id, why)
 
     def _show(self, key):
-        value = self.lid if key == "lid" else self.reported.get(key)
+        if key == "lid":
+            value = self.lid
+        else:
+            value = self.reported.get(key)
+            if value is None:  # not heard since the restart: what it reported before
+                value = self.saved.get(key)
         if value is not None:
             self.report(key, value)
 
@@ -269,7 +350,7 @@ class VtWifiFan:
             if key not in self.wish:
                 self._show(key)
 
-    # ---- persistence: only the lid is ours to remember -------------------------
+    # ---- persistence: the lid belief, the last reports, the start of the Pi ----
 
     def _load(self):
         if not self.state_file:
@@ -279,7 +360,12 @@ class VtWifiFan:
                 saved = json.load(f)
             if saved.get("lid") in (0, 1):
                 self.lid = saved["lid"]
-        except (OSError, ValueError):
+            reported = saved.get("reported")
+            if isinstance(reported, dict):
+                self.saved = {k: v for k, v in reported.items() if k in LEAF and valid(k, v)}
+            if isinstance(saved.get("boot"), str):
+                self.last_boot = saved["boot"]
+        except (OSError, ValueError, AttributeError):
             pass
 
     def _save(self):
@@ -288,7 +374,7 @@ class VtWifiFan:
         try:
             tmp = self.state_file + ".tmp"
             with open(tmp, "w") as f:
-                json.dump({"lid": self.lid}, f)
+                json.dump({"lid": self.lid, "reported": self.saved, "boot": self.last_boot}, f)
             os.replace(tmp, self.state_file)
         except OSError as e:
             log.warning("%s: cannot save state: %s", self.id, e)

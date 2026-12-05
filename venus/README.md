@@ -15,7 +15,7 @@ page is the reference for installing, updating, settings and troubleshooting.
 |---|---|
 | `/data/MaxxFanBridge` | The package. Replaced as a whole by every update: don't edit anything in here |
 | `/data/setupOptions/MaxxFanBridge/config.ini` | **Your settings**: fan names, language, presets, the values from the bench checks. Updates leave this folder alone; removing the package empties it |
-| `/data/setupOptions/MaxxFanBridge/state-fan1.json`, `presets.json` | The lid memory and presets saved with *Opslaan als* (same folder) |
+| `/data/setupOptions/MaxxFanBridge/state-fan1.json`, `presets.json` | The lid memory, the fan's last reported values and the Pi start it was last heard in; presets saved with *Opslaan als* (same folder) |
 | `/var/log/dbus-maxxfan-bridge/current` | The driver's log |
 | `/var/log/PackageManager/current` | SetupHelper's log: installs, updates, errors |
 | `/data/apps/available/MaxxFanBridge`, `/data/apps/enabled/MaxxFanBridge` | The plugin card for gui-v2 1.4.6 and later, put there by the install, removed by the removal |
@@ -174,6 +174,7 @@ sends it again after 10 seconds, and 10 seconds later shows 40 % again. The card
 | One card keeps going grey and coming back, or the two take turns | `mosquitto_sub -v -t 'maxxfan/+/vt/alive'` should show both fans once a minute. If only one at a time, the controllers are pushing each other off the broker (same login name): ask VanTurtle |
 | Keuken card moves the Bed fan | The topics went into the wrong controller: fix them on the controllers' MQTT pages (`fan1` in Keuken's) |
 | Richting always the wrong way round, also right after a power cut | `swap_direction = yes` under that fan in `config.ini`, then restart the driver |
+| Klep open Uit closes the lid, then it opens again | That fan closes its lid by itself when switched off: `off_closes_lid = yes` under that fan in `config.ini`, then restart the driver |
 | Klep (lid) on the card is the wrong way round | Press Open/Close on the ceiling keypad once (hardware guide, "When the screen and the fan disagree"). After a reinstall or a deleted `state-*.json`, the driver assumes the lid is closed |
 | No Alle fans card | The log names the bad `[preset …]` line; each fan line must be `off`, `off open`, `off closed`, `intake N`, `exhaust N` (N = 10…100), `auto` or `keep`. A running fan cannot have `closed`: closing the lid switches it off |
 | No plugin card (the one with the preset icons) | It needs gui-v2 1.4.6 or later, which comes with a Venus OS 3.90 beta after beta 15. Older gui-v2 logs "requires GUIv2 >= v1.4.6" and leaves it out. Check that `/data/apps/enabled/MaxxFanBridge/gui-v2/MaxxFanBridge.json` exists |

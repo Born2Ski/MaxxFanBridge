@@ -29,6 +29,7 @@ don't document say so, and the bench checks in step 12 exist to settle those poi
 | Controller address (fixed) | | |
 | Controller hotspot password | | |
 | Lid opens by itself when switched on? (step 12a) | yes / no | yes / no |
+| Lid closes by itself when switched off? (12a) | yes (seen) | yes / no |
 | Seconds until `speed 7` came back (12b) | | |
 | Seconds for a full lid stroke (12c) | | |
 | Richting opposite to the air? (12d) | yes / no | yes / no |
@@ -210,11 +211,19 @@ mosquitto_sub -v -t 'maxxfan/#'
 Open a second SSH window for the commands below. Start with the **fan off and the lid closed**
 (use the ceiling keypad), and write the answers on the worksheet.
 
-**a. Does switching on open the lid?**
+**a. Does switching on open the lid, and switching off close it?**
 ```sh
 mosquitto_pub -t maxxfan/fan1/vt/on -m 1
 ```
 The fan starts and `maxxfan/fan1/vt/on 1` comes back. Did the lid open by itself?
+
+If the lid is closed now, open it with the keypad (Open/Close). Then, with the fan running and the
+lid open, switch off:
+```sh
+mosquitto_pub -t maxxfan/fan1/vt/on -m 0
+```
+Did the lid close by itself? (The Keuken fan does.) Switch on again for b:
+`mosquitto_pub -t maxxfan/fan1/vt/on -m 1`.
 
 **b. How quickly is speed confirmed?**
 ```sh
@@ -228,7 +237,9 @@ full stroke:
 mosquitto_pub -t maxxfan/fan1/vt/on -m 0
 mosquitto_pub -t maxxfan/fan1/vt/lid -m 1
 ```
-VanTurtle says Open/close works "even if off". Each message moves the lid the other way.
+VanTurtle says Open/close works "even if off". Each message moves the lid the other way. If the
+fan closed the lid when switched off in a, wait until it is closed before sending the `lid` line,
+and time the opening.
 
 **d. Which way is Richting?** The lid must be open: if c left it closed, send the `lid` line
 once more. Then switch on at a moderate speed:
@@ -256,7 +267,9 @@ mosquitto_pub -t maxxfan/fan1/vt/auto -m 0    # auto 0 comes back
 mosquitto_pub -t maxxfan/fan1/vt/on -m 0      # fan stops
 ```
 
-**f. Restart test: nothing may move.** Close the lid with the keypad. Pull the fan's fuse, wait
+**f. Restart test: nothing may move.** This tests the controller alone (the driver is stopped).
+With the driver running, a restart of the Pi switches the fans off and closes the lids on
+purpose (check 3, step 7). Close the lid with the keypad. Pull the fan's fuse, wait
 10 seconds, refit it. The controller reconnects and publishes its values again. **The fan must
 not start, the direction must not change and the lid must not move.** If something moves, set
 *Echo suppress* to `1500` on the controller's MQTT page and repeat.
@@ -275,6 +288,7 @@ Stop `mosquitto_sub` with Ctrl-C.
 
    ```ini
    on_opens_lid = no          ; 12a: yes if the lid opened by itself
+   off_closes_lid = yes       ; 12a: yes if the lid closed by itself when switched off
    lid_settle_s = 14          ; 12c: the stroke time plus 2
    swap_direction = no        ; 12d: yes if Richting was opposite
    ```
@@ -300,7 +314,13 @@ On the touchscreen, Keuken card:
    and the fan follows within a few seconds.
 3. **Richting**: pick the other one; the airflow reverses.
 4. **Modus → Automatisch**, then back to **Handmatig**.
-5. **Klep open → Uit**: the fan switches off first, then the lid closes.
+5. **Klep open → Uit**: the fan switches off first, then the lid closes. It must close once and
+   stay closed. If it closes and opens again, set `off_closes_lid = yes` for this fan (step 13).
+6. **Restart the driver**: `svc -t /service/dbus-maxxfan-bridge`. Nothing moves, and once the
+   card is back it shows the same values as before.
+7. **Restart the Pi** with the fan running and the lid open: type `reboot`. A few minutes after
+   the screen is back, the fan stops and then the lid closes. This happens after every start of
+   the Pi, so also after a power cut, which is what it is for.
 
 A value that jumps back after about 20 seconds was not confirmed by the controller: look at
 "Card shows a value, then jumps back" in the troubleshooting table.
@@ -358,6 +378,13 @@ That's it: the setup is done.
   longer.
 - **Klep open Uit** switches the fan off first, then closes the lid. **Klep open Aan** only opens
   it; switch the fan on yourself.
+- **After a power cut**, or any other start of the Pi (a reboot, a Venus OS update): the first
+  time the Pi hears a fan, it switches that fan off and closes its lid. A touch on the card
+  within the first seconds cancels that. The lid is closed with the same toggle as always, so if
+  someone used Open/Close on the keypad since the last time the card moved the lid, it opens
+  instead; then press Open/Close on the keypad once.
+- **After an update** or a restart of the driver nothing moves. Until a fan reports again, its
+  card shows the values it had before.
 - **Touching anything while the fan is in Automatisch** switches it to Handmatig first.
 - **Ceiling keypad and remote** keep working. Ventilator, Snelheid and Modus on the card follow
   them. Richting and Klep don't, because the controller can't sense them. When one of those two is

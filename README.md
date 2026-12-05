@@ -94,7 +94,8 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 
 | Assumption | Source | Risk if wrong |
 |---|---|---|
-| Smart Controller MQTT: one topic per field both ways, QoS 1, full state on connect, keepalive every 60 s, speed 1–10, lid "any value triggers" | VanTurtle WiFi firmware documentation (retained is implied, not stated) | Adjust `vtwifi.py`; the bench checks show it in minutes |
+| Smart Controller MQTT: one topic per field both ways, QoS 1, full state on connect, keepalive every 60 s, speed 1–10, lid "any value triggers" | VanTurtle WiFi firmware documentation. Seen on the Pi with the Keuken controller: keepalive every 60 s; values **not** retained; all four values sent after each command or change, unchanged ones too. Full state on connect not seen yet | Adjust `vtwifi.py` |
+| After a power cut the fan comes back off, with the lid where it was | Bench check 12f expects it | The driver's close after a Pi start could open the lid again on a fan with `off_closes_lid = yes`, if the fan came back running and its controller did not send its values on connect |
 | Echo suppress ignores *all* incoming messages for its window, not just echoes | Inferred from VanTurtle's description | If it only ignores echoes, the driver is just a little slower than needed |
 | Whether MQTT direction is absolute or a toggle | Not documented (REST and web app toggle) | Driver works either way; never repeats it |
 | Which way MQTT direction 0 and 1 are | VanTurtle: "0 = maybe forward, 1 = maybe reverse"; the driver reads 0 as intake | Richting shown the wrong way round: `swap_direction = yes` (bench check 12d) |
@@ -107,7 +108,7 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 | Which security profile opens plain MQTT on 1883 in Venus OS 3.85 | Victron forum posts disagree between versions | Try the order given in the hardware guide |
 | Venus OS's broker accepts other topics (`maxxfan/...`) | Read in the dbus-flashmq source | — |
 | The controller's lid open/close works on the 7000K/7500K | VanTurtle offers it; it presses Faster+Slower, which only "some models" accept | Lid not controllable from the screen; the bench check shows it |
-| Whether Off closes the lid, whether On opens it, lid stroke time | Sources disagree; not measured | Driver plays safe; set the options after the bench check |
+| Whether Off closes the lid, whether On opens it, lid stroke time | Sources disagree. Keuken: Off closes the lid (seen on the Pi, `off_closes_lid = yes`); the rest not measured | Driver plays safe; set the options after the bench check |
 | Auto on starts the fan and opens the lid | VanTurtle (first half); assumption (second) | Lid belief wrong after Auto |
 | gui-v2 renders the slider and dropdowns as expected | Venus OS D-Bus wiki; behaviour changed between betas | Change `Type` per control |
 | gui-v2 shows our Dutch names as given and draws Aan/Uit and menus in the Venus OS language | gui-v2 behaviour | Some texts in English until the Venus OS language is Nederlands |

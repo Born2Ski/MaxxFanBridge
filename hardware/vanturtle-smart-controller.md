@@ -133,7 +133,7 @@ the fan's control board.
 Step by step in [`SETUP.md`](../SETUP.md), parts 2 and 3: joining the WiFi (hotspot
 **VanTurtle Fan**, `http://192.168.4.1`), calibration (hold **CALIBRATE** for 3 seconds), the
 MQTT fields with each fan's topics, and the bench checks whose answers go into `config.ini`
-(`on_opens_lid`, `lid_settle_s`, `swap_direction`, `confirm_s`).
+(`on_opens_lid`, `off_closes_lid`, `lid_settle_s`, `swap_direction`, `confirm_s`).
 
 The topic prefix typed into a controller (`maxxfan/fan1/vt`) must match `topic =` for that fan in
 `config.ini`. That is the default, so normally nothing needs changing there. If you ever raise
@@ -149,7 +149,9 @@ The topic prefix typed into a controller (`maxxfan/fan1/vt`) must match `topic =
 
 The lid goes wrong only after someone uses the keypad or remote for the lid, after Auto mode
 has run the fan, after calibration (which leaves the lid open), or when a lid command is lost
-on the WiFi. That last one cannot be detected: the lid toggle is never confirmed.
+on the WiFi. That last one cannot be detected: the lid toggle is never confirmed. A fan that
+closes its lid by itself when switched off (the Keuken fan does) needs `off_closes_lid = yes`,
+or Klep open Uit closes the lid and opens it again.
 
 ## Limits
 
@@ -159,7 +161,9 @@ on the WiFi. That last one cannot be detected: the lid toggle is never confirmed
 - Needs WiFi that is always on. When it drops, the cards show disconnected after about two and
   a half minutes (no keepalive), and the fans keep working from the keypad and remote.
 - VanTurtle's firmware is closed. Its MQTT behaviour comes from their
-  [documentation](https://vanturtle.com/vtsc-docs/smart-controller-wifi-firmware/), not from
-  testing. It doesn't say whether two controllers can share one broker; check 4 in `SETUP.md`
+  [documentation](https://vanturtle.com/vtsc-docs/smart-controller-wifi-firmware/), checked on
+  the Pi only in part (README, "Things I could not verify"). Its values are not kept on the
+  broker, so after a restart the driver shows the last values it saw until the controller
+  speaks again. It doesn't say whether two controllers can share one broker; check 4 in `SETUP.md`
   shows it.
 - The fan beeps on every key press, as it does with its own keypad.

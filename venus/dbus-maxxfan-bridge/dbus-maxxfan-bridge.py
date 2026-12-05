@@ -758,10 +758,12 @@ def make_vtwifi_fan(section, cfg, bus, instance, publish_raw, clock=None):
         section, prefix, publish_raw, lambda key, value: fan.on_state(key, str(value)), fan.set_online,
         state_file=os.path.join(DATA_DIR, "state-%s.json" % section),
         on_opens_lid=tristate(cfg, section, "on_opens_lid"),
+        off_closes_lid=tristate(cfg, section, "off_closes_lid"),
         lid_settle_s=cfg.getfloat(section, "lid_settle_s", fallback=12.0),
         confirm_s=cfg.getfloat(section, "confirm_s", fallback=10.0),
         quiet_s=cfg.getfloat(section, "quiet_s", fallback=2.0),
         dir_swapped=cfg.getboolean(section, "swap_direction", fallback=False),
+        boot_id=vtwifi.read_boot_id(),  # fan off and lid closed after the Pi starts
         **extra)
     fan.publish = lambda _fan_id, key, value: worker.command(key, value)
     return fan, worker
