@@ -149,9 +149,9 @@ switch pane. The package installs one, **Alle fans**, as a single card for both 
   does. The icon that is on is lit, and the card's large text names it.
 - **Aangepast** is lit when no preset is on (a fan was changed by hand, keypad or remote).
   Tapping it opens both fans on one page.
-- **Bed ›** and **Keuken ›** open that fan's page, with Ventilator, Snelheid, Richting, Klep open
-  and Modus, which behave exactly as on the fan's own card. (The page still shows Modus, which
-  the switch cards hide.)
+- **Bed ›** and **Keuken ›** open that fan's page, with Ventilator, Snelheid, Richting and Klep
+  open, which behave exactly as on the fan's own card. Modus is not there either; the fan's row
+  on the card still says *Automatisch* when the keypad or remote put the fan in Auto.
 - The preset icons are greyed out while no fan is connected: the driver would refuse them.
 - All texts come from the driver: the names in `config.ini`, and whatever was renamed in the
   switch pane's edit mode. The icons are the plugin's own (pan, moon, van, airflow, sliders); a

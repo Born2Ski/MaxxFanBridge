@@ -1,6 +1,7 @@
 /*
-** MaxxFanBridge: one fan's page, opened from its row on the card. The same five controls as its
-** switch-pane card, with the names, menu entries and limits the driver gives.
+** MaxxFanBridge: one fan's page, opened from its row on the card. The same four controls as its
+** switch-pane card (Modus hidden, owner's wish), with the names, menu entries and limits the
+** driver gives.
 */
 
 import QtQuick
@@ -71,14 +72,6 @@ PluginPage {
 			interactive: root.connected
 			writeAccessLevel: PluginAccessLevel.User
 		}
-
-		PluginListRadioButtonGroup {
-			text: modeName.text
-			dataItem.uid: root.out("mode", "Dimming")
-			optionModel: modeOptions.model
-			interactive: root.connected
-			writeAccessLevel: PluginAccessLevel.User
-		}
 	}
 
 	PluginDataItem { id: connectedItem; uid: root.serviceUid + "/Connected" }
@@ -86,7 +79,5 @@ PluginPage {
 	OutputName { id: speedName; base: root.serviceUid; key: "speed" }
 	OutputName { id: directionName; base: root.serviceUid; key: "direction" }
 	OutputName { id: lidName; base: root.serviceUid; key: "lid" }
-	OutputName { id: modeName; base: root.serviceUid; key: "mode" }
 	Options { id: directionOptions; base: root.serviceUid; key: "direction" }
-	Options { id: modeOptions; base: root.serviceUid; key: "mode" }
 }

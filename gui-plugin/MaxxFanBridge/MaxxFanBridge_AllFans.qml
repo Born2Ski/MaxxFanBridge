@@ -1,6 +1,6 @@
 /*
 ** MaxxFanBridge: both fans on one page, opened by the Aangepast ("Custom") icon on the card.
-** The same five controls per fan as MaxxFanBridge_Fan.qml. Plugin list items must be declared
+** The same four controls per fan as MaxxFanBridge_Fan.qml. Plugin list items must be declared
 ** directly in the list, so the controls are written out once per fan.
 */
 
@@ -86,15 +86,6 @@ PluginPage {
 			writeAccessLevel: PluginAccessLevel.User
 		}
 
-		PluginListRadioButtonGroup {
-			text: names1.mode.text
-			preferredVisible: root.uid1.length > 0
-			dataItem.uid: root.uid1 + "/SwitchableOutput/mode/Dimming"
-			optionModel: names1.modeOptions.model
-			interactive: connected1.value
-			writeAccessLevel: PluginAccessLevel.User
-		}
-
 		PluginSettingsListHeader {
 			text: root.name2
 			preferredVisible: root.uid2.length > 0
@@ -135,15 +126,6 @@ PluginPage {
 			interactive: connected2.value
 			writeAccessLevel: PluginAccessLevel.User
 		}
-
-		PluginListRadioButtonGroup {
-			text: names2.mode.text
-			preferredVisible: root.uid2.length > 0
-			dataItem.uid: root.uid2 + "/SwitchableOutput/mode/Dimming"
-			optionModel: names2.modeOptions.model
-			interactive: connected2.value
-			writeAccessLevel: PluginAccessLevel.User
-		}
 	}
 
 	// The names and menu entries of one fan's controls.
@@ -153,9 +135,7 @@ PluginPage {
 		readonly property OutputName speed: OutputName { base: base_; key: "speed" }
 		readonly property OutputName direction: OutputName { base: base_; key: "direction" }
 		readonly property OutputName lid: OutputName { base: base_; key: "lid" }
-		readonly property OutputName mode: OutputName { base: base_; key: "mode" }
 		readonly property Options directionOptions: Options { base: base_; key: "direction" }
-		readonly property Options modeOptions: Options { base: base_; key: "mode" }
 		readonly property string base_: base
 	}
 

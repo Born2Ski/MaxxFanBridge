@@ -126,8 +126,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
 - **gui-v2 plugin card** (`gui-plugin/MaxxFanBridge/`, v2.1; owner's v2 wish): one switch-pane card
   (`--card ... 2`, needs gui-v2 >= 1.4.6) with preset icon tiles (lit = preset `State` 1; Aangepast
   lit when none, tap opens `MaxxFanBridge_AllFans.qml` via a hidden `PluginListNavigation.click()`)
-  and a row per fan opening `MaxxFanBridge_Fan.qml`. It finds the driver's services with
-  `PluginDeviceModel` + requiredPaths: `/MaxxFan/Fan` on fans, `/MaxxFan/PresetKeys` (order) and
+  and a row per fan opening `MaxxFanBridge_Fan.qml` (both pages: four controls per fan, no Modus;
+  the card row still says Automatisch). It finds the driver's services with `PluginDeviceModel` +
+  requiredPaths: `/MaxxFan/Fan` on fans, `/MaxxFan/PresetKeys` (order) and
   `/MaxxFan/CustomText` on presets; all text comes from D-Bus (Name, Settings/CustomName, Labels).
   Only `Victron.GuiPlugins` types (rules in gui-v2 `.github/gui-plugins.md`); inline components
   cannot see outer ids, pass values in. `tools/make-plugin.sh` compiles `gui-plugin/MaxxFanBridge.json`

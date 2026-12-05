@@ -401,6 +401,9 @@ def main():
         run_plugin("plugin: tap sends nothing", card, "chooser.setValue(1)", "chooser.setValue(0)"),
         run_plugin("plugin: page usable when offline", page, 'dataItem.uid: root.out("fan", "State")\n\t\t\tinteractive: root.connected',
                    'dataItem.uid: root.out("fan", "State")\n\t\t\tinteractive: true'),
+        run_plugin("plugin: Modus back on the fan page", page, 'dataItem.uid: root.out("lid", "State")',
+                   'dataItem.uid: root.out("lid", "State")\n\t\t}\n\t\tPluginListRadioButtonGroup {\n'
+                   '\t\t\ttext: "Modus"\n\t\t\tdataItem.uid: root.out("mode", "Dimming")'),
     ]
     results += [
         run_e("board: no resend", e_kw(tries=1), tb.test_lost_press_is_sent_again),
