@@ -28,7 +28,7 @@ don't document say so, and the bench checks in step 12 exist to settle those poi
 | Pi address (fixed) | | |
 | Controller address (fixed) | | |
 | Controller hotspot password | | |
-| Lid opens by itself when switched on? (step 12a) | yes / no | yes / no |
+| Lid opens by itself when switched on? (step 12a) | yes (seen) | yes / no |
 | Lid closes by itself when switched off? (12a) | yes (seen) | yes / no |
 | Seconds until `speed 7` came back (12b) | | |
 | Seconds for a full lid stroke (12c) | | |

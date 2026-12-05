@@ -108,7 +108,7 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 | Which security profile opens plain MQTT on 1883 in Venus OS 3.85 | Victron forum posts disagree between versions | Try the order given in the hardware guide |
 | Venus OS's broker accepts other topics (`maxxfan/...`) | Read in the dbus-flashmq source | — |
 | The controller's lid open/close works on the 7000K/7500K | VanTurtle offers it; it presses Faster+Slower, which only "some models" accept | Lid not controllable from the screen; the bench check shows it |
-| Whether Off closes the lid, whether On opens it, lid stroke time | Sources disagree. Keuken: Off closes the lid (seen on the Pi, `off_closes_lid = yes`); the rest not measured | Driver plays safe; set the options after the bench check |
+| Whether Off closes the lid, whether On opens it, lid stroke time | Sources disagree. Keuken: starting opens the lid and Off closes it (both seen on the Pi: `on_opens_lid = yes`, `off_closes_lid = yes`); stroke time and the Bed fan not measured | Driver plays safe; set the options after the bench check |
 | Auto on starts the fan and opens the lid | VanTurtle (first half); assumption (second) | Lid belief wrong after Auto |
 | gui-v2 renders the slider and dropdowns as expected | Venus OS D-Bus wiki; behaviour changed between betas | Change `Type` per control |
 | gui-v2 shows our Dutch names as given and draws Aan/Uit and menus in the Venus OS language | gui-v2 behaviour | Some texts in English until the Venus OS language is Nederlands |
