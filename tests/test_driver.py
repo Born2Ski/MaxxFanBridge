@@ -260,6 +260,9 @@ def check_plugin_card_support(d):
     assert presets.svc["/MaxxFan/CustomText"] == "Aangepast"
     assert "/MaxxFan/Fan" not in presets.svc.paths, "the presets card is not a fan"
     assert fan.svc[out + "speed/Settings/ShowUIControl"] == 1, "cards shown by default"
+    assert fan.svc[out + "mode/Settings/ShowUIControl"] == 0, "Modus hidden by default: four rows"
+    assert fan.svc.gui_write(out + "mode/Settings/ShowUIControl", 1) is True and fan.settings["mode_show"] == 1, \
+        "the edit mode can show Modus again"
 
     def cards(value):
         cfg = configparser.ConfigParser()

@@ -269,7 +269,7 @@ mosquitto_pub -t maxxfan/fan1/vt/on -m 0      # fan stops
 
 **f. Restart test: nothing may move.** This tests the controller alone (the driver is stopped).
 With the driver running, a restart of the Pi switches the fans off and closes the lids on
-purpose (check 3, step 7). Close the lid with the keypad. Pull the fan's fuse, wait
+purpose (check 3, step 6). Close the lid with the keypad. Pull the fan's fuse, wait
 10 seconds, refit it. The controller reconnects and publishes its values again. **The fan must
 not start, the direction must not change and the lid must not move.** If something moves, set
 *Echo suppress* to `1500` on the controller's MQTT page and repeat.
@@ -313,12 +313,11 @@ On the touchscreen, Keuken card:
 2. **Ventilator → Aan**, **Snelheid** to 70 %: the fan runs at 70 %. Each touch shows at once,
    and the fan follows within a few seconds.
 3. **Richting**: pick the other one; the airflow reverses.
-4. **Modus → Automatisch**, then back to **Handmatig**.
-5. **Klep open → Uit**: the fan switches off first, then the lid closes. It must close once and
+4. **Klep open → Uit**: the fan switches off first, then the lid closes. It must close once and
    stay closed. If it closes and opens again, set `off_closes_lid = yes` for this fan (step 13).
-6. **Restart the driver**: `svc -t /service/dbus-maxxfan-bridge`. Nothing moves, and once the
+5. **Restart the driver**: `svc -t /service/dbus-maxxfan-bridge`. Nothing moves, and once the
    card is back it shows the same values as before.
-7. **Restart the Pi** with the fan running and the lid open: type `reboot`. A few minutes after
+6. **Restart the Pi** with the fan running and the lid open: type `reboot`. A few minutes after
    the screen is back, the fan stops and then the lid closes. This happens after every start of
    the Pi, so also after a power cut, which is what it is for.
 
@@ -385,8 +384,11 @@ That's it: the setup is done.
   instead; then press Open/Close on the keypad once.
 - **After an update** or a restart of the driver nothing moves. Until a fan reports again, its
   card shows the values it had before.
-- **Touching anything while the fan is in Automatisch** switches it to Handmatig first.
-- **Ceiling keypad and remote** keep working. Ventilator, Snelheid and Modus on the card follow
+- **Modus is hidden** on the cards (four rows each). The fan's own Auto still works from the
+  keypad and the remote, and presets can use it; the switch pane's edit mode shows Modus again.
+- **Touching anything while the fan is in Automatisch** (from the keypad) switches it to
+  Handmatig first.
+- **Ceiling keypad and remote** keep working. Ventilator and Snelheid on the card follow
   them. Richting and Klep don't, because the controller can't sense them. When one of those two is
   wrong on the card, press **In/Out** or **Open/Close** on the ceiling keypad once, so the fan
   matches the card again. Tapping the card doesn't help, because it sends a toggle. If Richting is

@@ -33,7 +33,6 @@ Open the switch pane with the switch icon in the top bar of the touchscreen.
 │ Snelheid         ───────●────────    60 %  │  │ Snelheid         ──●─────────────    20 %  │
 │ Richting                    [ Afzuigen ▾ ] │  │ Richting                    [ Inblazen ▾ ] │
 │ Klep open                          [ Aan ] │  │ Klep open                          [ Uit ] │
-│ Modus                      [ Handmatig ▾ ] │  │ Modus                    [ Automatisch ▾ ] │
 └────────────────────────────────────────────┘  └────────────────────────────────────────────┘
 ```
 
@@ -43,7 +42,11 @@ Open the switch pane with the switch icon in the top bar of the touchscreen.
 | Snelheid / Speed | `speed` | 7 basic slider, 10–100 step 10, unit % | `Dimming` |
 | Richting / Direction: Inblazen, Afzuigen | `direction` | 6 dropdown | `Dimming` 0 intake / 1 exhaust |
 | Klep open / Lid | `lid` | 1 toggle (Aan = open) | `State` 0 / 1 |
-| Modus / Mode: Handmatig, Automatisch | `mode` | 6 dropdown | `Dimming` 0 / 1 |
+| Modus / Mode: Handmatig, Automatisch | `mode` | 6 dropdown, **hidden** | `Dimming` 0 / 1 |
+
+Modus is hidden on the cards, so each fan card has four rows (owner's choice). It still exists:
+presets can use `auto`, the fan's own Auto (keypad, remote) is still followed, and the switch
+pane's edit mode shows it again (its *ShowUIControl*, kept in the Venus OS settings).
 
 There is no setpoint control: the controller's keys can nudge the fan's thermostat setpoint
 but not set it to a value, so it is left to the fan's own keypad.
@@ -56,9 +59,9 @@ How the cards behave:
 - **Not confirmed**: on/off and speed are sent once more after 10 s (direction, lid and mode
   are, or may be, toggles and are never repeated). After 20 s the card shows the controller's
   last report again.
-- **Keypad or remote used**: Ventilator, Snelheid and Modus follow within a second, because the
-  controller reports them. Richting is the controller's guess. Klep stays as the driver
-  believes it; on the very first start (no `state-*.json` yet) that is "closed".
+- **Keypad or remote used**: Ventilator and Snelheid (and Modus, if shown) follow within a
+  second, because the controller reports them. Richting is the controller's guess. Klep stays
+  as the driver believes it; on the very first start (no `state-*.json` yet) that is "closed".
 - **Klep dicht switches the fan off.** Closing the lid first sends "fan off", then closes it,
   so the fan never runs against a closed lid. "Off" is sent even when the card already shows
   the fan off, in case the keypad started it. **Klep open only opens**: the fan stays as it is.
@@ -147,7 +150,8 @@ switch pane. The package installs one, **Alle fans**, as a single card for both 
 - **Aangepast** is lit when no preset is on (a fan was changed by hand, keypad or remote).
   Tapping it opens both fans on one page.
 - **Bed ›** and **Keuken ›** open that fan's page, with Ventilator, Snelheid, Richting, Klep open
-  and Modus, which behave exactly as on the fan's own card.
+  and Modus, which behave exactly as on the fan's own card. (The page still shows Modus, which
+  the switch cards hide.)
 - The preset icons are greyed out while no fan is connected: the driver would refuse them.
 - All texts come from the driver: the names in `config.ini`, and whatever was renamed in the
   switch pane's edit mode. The icons are the plugin's own (pan, moon, van, airflow, sliders); a

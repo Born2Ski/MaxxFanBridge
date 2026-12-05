@@ -87,6 +87,7 @@ BY_KEY = {o[0]: o for o in OUTPUTS}
 BY_MQTT = {o[4]: o for o in OUTPUTS}
 ALL_KEYS = tuple(BY_KEY)
 VANTURTLE_KEYS = ("fan", "speed", "direction", "lid", "mode")  # keys cannot set a setpoint
+HIDDEN = ("mode",)  # not on the cards unless shown in the edit mode (owner's wish: four rows)
 # What the cards say, per [gui] language in config.ini. gui-v2 draws the rest (On/Off, menus)
 # in the language chosen in Venus OS itself.
 TEXTS = {
@@ -137,7 +138,7 @@ def switch_service(bus, service_name, base, name, instance, outputs, on_write, c
     for key, _label, otype, _valid, _mk, _dim, _labels in outputs:
         entries[key + "_name"] = ["%s/%s/CustomName" % (base, key), "", 0, 0]
         entries[key + "_group"] = ["%s/%s/Group" % (base, key), name, 0, 0]
-        entries[key + "_show"] = ["%s/%s/ShowUIControl" % (base, key), 1, 0, 15]
+        entries[key + "_show"] = ["%s/%s/ShowUIControl" % (base, key), 0 if key in HIDDEN else 1, 0, 15]
         entries[key + "_type"] = ["%s/%s/Type" % (base, key), otype, 0, 13]
     settings = SettingsDevice(bus, entries, eventCallback=None, timeout=10)
 

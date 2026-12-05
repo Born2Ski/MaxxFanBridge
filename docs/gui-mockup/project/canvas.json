@@ -62,7 +62,7 @@
     "trust": {
       "fill": "teal",
       "size": 24,
-      "text": "What the card can trust: Ventilator, Snelheid and Modus are reported by the controller in each fan, so they follow the ceiling keypad and the remote too. Richting is the controller's guess. Klep open is the driver's belief: if it shows the wrong way, press Open/Close on the ceiling keypad once. A card greys out as Niet verbonden when its controller has been silent for 150 s (WiFi down, fan fuse pulled).",
+      "text": "What the card can trust: Ventilator and Snelheid are reported by the controller in each fan, so they follow the ceiling keypad and the remote too. Richting is the controller's guess. Klep open is the driver's belief: if it shows the wrong way, press Open/Close on the ceiling keypad once. A card greys out as Niet verbonden when its controller has been silent for 150 s (WiFi down, fan fuse pulled).",
       "w": 480,
       "x": 1200,
       "y": 560

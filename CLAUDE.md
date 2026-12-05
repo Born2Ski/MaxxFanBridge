@@ -74,10 +74,12 @@ and `/var/log/PackageManager/current`.
 Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`, `settingsdevice`)
 + `paho-mqtt` for MQTT backends only (may be absent on the device; no pip). Don't add dependencies.
 
-- `dbus-maxxfan-bridge.py`: one `com.victronenergy.switch.maxxfan_<id>` service per fan (class `Fan`),
-  plus optional `com.victronenergy.switch.maxxfan_presets` (class `Presets`). `switch_service()`
-  builds both: `/SwitchableOutput/<key>/…` paths, and GUI edits (names, groups, visibility, types)
-  persisted in localsettings. VanTurtle fans expose 5 controls (`VANTURTLE_KEYS`, no setpoint).
+- `dbus-maxxfan-bridge.py`: one `com.victronenergy.switch.maxxfan_<id>` service per fan (class
+  `Fan`), plus optional `com.victronenergy.switch.maxxfan_presets` (class `Presets`).
+  `switch_service()` builds both: `/SwitchableOutput/<key>/…` paths, and GUI edits (names, groups,
+  visibility, types) persisted in localsettings. VanTurtle fans expose 5 controls (`VANTURTLE_KEYS`,
+  no setpoint); `HIDDEN` (`mode`) gets ShowUIControl 0 by default, so the cards have four rows
+  (owner's wish); the edit mode shows it.
 - **Everything happens on the GLib main loop.** The paho thread hands messages over with
   `GLib.idle_add` (`Bridge`); the option V/E worker thread posts through `post`; option W has no thread
   and is driven by `Bridge.tick` every second.

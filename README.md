@@ -43,8 +43,8 @@ Three cards, in Dutch (`[gui] language = nl` in `config.ini`), here just after t
 │ Slapen     [ Uit ]│  │ Snelheid   ──●────────    30 % │  │ Snelheid   ─────●─────    80 % │
 │ Rijden     [ Uit ]│  │ Richting       [ Inblazen  ▾ ] │  │ Richting       [ Afzuigen  ▾ ] │
 │ Standaard  [ Uit ]│  │ Klep open               [ Aan ]│  │ Klep open               [ Aan ]│
-│ Opslaan als [— ▾] │  │ Modus          [ Handmatig ▾ ] │  │ Modus          [ Handmatig ▾ ] │
-└───────────────────┘  └────────────────────────────────┘  └────────────────────────────────┘
+│ Opslaan als [— ▾] │  └────────────────────────────────┘  └────────────────────────────────┘
+└───────────────────┘
 ```
 
 - **Alle fans** sets both fans with one tap: Koken, Slapen, Rijden, Standaard. *Opslaan als*
@@ -52,8 +52,9 @@ Three cards, in Dutch (`[gui] language = nl` in `config.ini`), here just after t
   cards alphabetically by title, which is what puts this card on the left.
 - **Klep open** off switches the fan off first; switching it on only opens the lid, the fan
   stays off until you switch it on.
-- What a card can trust: Ventilator, Snelheid and Modus are reported by the controller, so they
-  follow the ceiling keypad and the remote too. Richting is the controller's guess. Klep (the
+- What a card can trust: Ventilator and Snelheid are reported by the controller, so they
+  follow the ceiling keypad and the remote too. Modus (the fan's Auto) is hidden on the cards;
+  the switch pane's edit mode shows it again. Richting is the controller's guess. Klep (the
   lid) is believed by the driver: if it shows the wrong way, press Open/Close on the ceiling
   keypad once.
 - **Plugin card** (Venus OS with gui-v2 1.4.6 or later): one *Alle fans* card with an icon per

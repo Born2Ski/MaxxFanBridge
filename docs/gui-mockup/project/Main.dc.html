@@ -98,20 +98,6 @@ button{font-family:inherit}
           </button>
         </div>
 
-        <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E; position: relative">
-          <span style="font-size: 15px">Modus</span>
-          <button type="button" onClick="{{ fan.openMode }}" aria-haspopup="true" aria-expanded="{{ fan.modeExpanded }}" style="min-width: 120px; height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #3A3A3C; background: #262628; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; cursor: pointer">
-            <span>{{ fan.modeLabel }}</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="#A0A0A0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </button>
-          <sc-if value="{{ fan.modeOpen }}" hint-placeholder-val="{{ false }}">
-            <div style="position: absolute; bottom: 54px; right: 0; z-index: 5; width: 160px; padding: 4px; box-sizing: border-box; background: #2A2A2C; border: 1px solid #3A3A3C; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); display: flex; flex-direction: column">
-              <sc-for list="{{ fan.modeOptions }}" as="opt" hint-placeholder-count="2">
-                <button type="button" onClick="{{ opt.pick }}" style="height: 44px; text-align: left; padding: 0 12px; background: transparent; border: none; border-radius: 6px; color: {{ opt.color }}; font-weight: {{ opt.weight }}; font-size: 15px; cursor: pointer">{{ opt.label }}</button>
-              </sc-for>
-            </div>
-          </sc-if>
-        </div>
       </div>
     </sc-for>
   </div>
