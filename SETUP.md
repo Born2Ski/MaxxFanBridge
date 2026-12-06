@@ -402,9 +402,9 @@ That's it: the setup is done.
   someone changes a fan afterwards, and lights by itself when the fans are as a preset sets
   them (both off with the lids closed: Rijden). **Opslaan als**, on the card *Onderhoud* after
   the fan cards, stores what the fan cards show now into a preset.
-- **Reset** (Onderhoud): both fans off with their lids closed for sure. A fan that is off runs
-  for 15 seconds first, so its lid opens and then closes when it stops. Use it when a card
-  shows the lid the wrong way.
+- **Reset: kalibreren** (Onderhoud, the button says Pers): both fans off with their lids closed
+  for sure. A fan that is off runs for 15 seconds first, so its lid opens and then closes when
+  it stops. Use it when a card shows the lid the wrong way.
 - **Names, order, hiding a control**: the switch pane's edit mode. Preset contents: *Opslaan als*,
   or the `[preset …]` sections in `config.ini`. More in [`docs/ui.md`](docs/ui.md).
 

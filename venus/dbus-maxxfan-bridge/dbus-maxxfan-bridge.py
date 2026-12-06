@@ -95,14 +95,17 @@ TEXTS = {
     "en": {"fan": "Fan", "speed": "Speed", "direction": "Direction", "lid": "Lid", "mode": "Mode",
            "setpoint": "Auto setpoint", "direction_labels": ["Intake", "Exhaust"],
            "mode_labels": ["Manual", "Auto"], "save": "Save as", "presets": "Fan presets",
-           "reset": "Reset", "tools_card": "Maintenance", "former_tools_card": "Save", "custom": "Custom"},
+           "reset": "Reset: calibrate", "tools_card": "Maintenance", "former_tools_card": "Save",
+           "custom": "Custom"},
     # gui-v2 sorts a card's rows by name; Motor puts on/off second, after Klep open (owner's wish).
     "nl": {"fan": "Motor", "speed": "Snelheid", "direction": "Richting", "lid": "Klep open",
            "mode": "Modus", "setpoint": "Thermostaat", "direction_labels": ["Inblazen", "Afzuigen"],
            "mode_labels": ["Handmatig", "Automatisch"], "save": "Opslaan als", "presets": "Alle fans",
            # Save as and Reset on a card of their own, sorted after the fan cards (owner's wish);
-           # v2.8 to v2.10 called it Opslaan
-           "reset": "Reset", "tools_card": "Onderhoud", "former_tools_card": "Opslaan", "custom": "Aangepast"},
+           # v2.8 to v2.10 called it Opslaan. gui-v2 writes "Pers" on the push button itself, so
+           # the row's name says what it does, and sorts after Opslaan als.
+           "reset": "Reset: kalibreren", "tools_card": "Onderhoud", "former_tools_card": "Opslaan",
+           "custom": "Aangepast"},
 }
 
 

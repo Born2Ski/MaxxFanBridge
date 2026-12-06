@@ -129,7 +129,8 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   (`_light`), or, with none lit, the first preset every named, online fan shows
   (`shown_preset` in `tick`, owner's wish: off and closed is Rijden); a tapped one has
   `PRESET_SETTLE_S` before drift darkens it, a shown one none. *Save as* and **Reset** (a
-  momentary button, `Presets.reset`) are on a card of their own (`TEXTS tools_card`,
+  momentary button, `Presets.reset`; gui-v2 fixes its text to "Pers", so the row is called
+  "Reset: kalibreren", which also sorts below Opslaan als; seen working on the Pi) are on a card of their own (`TEXTS tools_card`,
   "Onderhoud", via `switch_service(cards=…, former=…)`; owner's wish); `moved_card` moves
   them there once from the presets card (v2.7 and older) or from "Opslaan" (v2.8 to v2.10).
   Reset: a fan with `off_closes_lid` True is stopped, after `RESET_RUN_S` of running if it was

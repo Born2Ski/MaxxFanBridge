@@ -108,7 +108,7 @@ are chosen to sort in the order the owner wants:
 
 ┌───────── Onderhoud ─────────┐
 │ Opslaan als         [ — ▾ ] │     ← a card of its own, after Bed and Keuken
-│ Reset            [ Reset ]  │
+│ Reset: kalibreren   [ Pers ]│
 └─────────────────────────────┘
 ```
 
@@ -137,14 +137,14 @@ These are starting points; change them in `config.ini`, or on the screen with *O
   the way of the preset buttons (owner's choice). A Pi that had it on Alle fans (v2.7 and
   older) or on a card called Opslaan (v2.8 to v2.10) gets it moved once; if you put it on
   another card in the edit mode, it stays there.
-- **Reset** (a push button on Onderhoud, below *Opslaan als*) gets every fan off with its lid
+- **Reset: kalibreren** (a push button on Onderhoud, below *Opslaan als*; gui-v2 writes
+  "Pers" on it, which the driver cannot change) gets every fan off with its lid
   closed for sure, and so puts the driver's lid memory right again (owner's choice). A fan
   that closes its lid itself when it stops (`off_closes_lid = yes`, both fans) is switched
   off; if it is off already, it first runs for 15 seconds so its lid opens, because only a
   stop closes it. Other fans get "off, lid closed" as Rijden would, which trusts the lid
   memory. Touching a fan's controls during those 15 seconds takes it out of the Reset.
-  Afterwards Rijden lights by itself. Not yet tried on the Pi: how gui-v2 draws the push
-  button.
+  Afterwards Rijden lights by itself. Tried on the Pi.
 - A fan that is disconnected is left alone; a preset with no reachable fan is refused.
 - Rename a preset, or hide *Opslaan als*, in the switch pane's edit mode like any other
   control. gui-v2 has no way to reorder cards or rows other than their names: a renamed preset

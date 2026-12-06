@@ -300,8 +300,8 @@ def test_onderhoud_card():
     (v2.8 to v2.10) gets it moved once; a card the owner picked in the edit mode stays."""
     p = dutch_presets()
     assert p.svc[OUT + "save/Settings/Group"] == p.svc[OUT + "reset/Settings/Group"] == "Onderhoud"
-    assert p.svc[OUT + "save/Name"] == "Opslaan als" and p.svc[OUT + "reset/Name"] == "Reset"
-    assert "Opslaan als".casefold() < "Reset".casefold()
+    assert p.svc[OUT + "save/Name"] == "Opslaan als" and p.svc[OUT + "reset/Name"] == "Reset: kalibreren"
+    assert "Opslaan als".casefold() < "Reset: kalibreren".casefold(), "Reset below Opslaan als (owner's wish)"
     assert all(p.svc[OUT + k + "/Settings/Group"] == "Alle fans" for k in p.order)
     for before in ("Alle fans", "Opslaan"):
         p = dutch_presets({"save_group": before})
