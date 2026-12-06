@@ -63,33 +63,35 @@ button{font-family:inherit}
           </button>
         </div>
 
-        <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E; position: relative">
-          <span style="font-size: 15px">Richting</span>
-          <button type="button" onClick="{{ fan.openDir }}" aria-haspopup="true" aria-expanded="{{ fan.dirExpanded }}" style="min-width: 120px; height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #3A3A3C; background: #262628; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; cursor: pointer">
-            <span>{{ fan.dirLabel }}</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="#A0A0A0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </button>
-          <sc-if value="{{ fan.dirOpen }}" hint-placeholder-val="{{ false }}">
-            <div style="position: absolute; top: 54px; right: 0; z-index: 5; width: 160px; padding: 4px; box-sizing: border-box; background: #2A2A2C; border: 1px solid #3A3A3C; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); display: flex; flex-direction: column">
-              <sc-for list="{{ fan.dirOptions }}" as="opt" hint-placeholder-count="2">
-                <button type="button" onClick="{{ opt.pick }}" style="height: 44px; text-align: left; padding: 0 12px; background: transparent; border: none; border-radius: 6px; color: {{ opt.color }}; font-weight: {{ opt.weight }}; font-size: 15px; cursor: pointer">{{ opt.label }}</button>
-              </sc-for>
-            </div>
-          </sc-if>
-        </div>
+        <sc-if value="{{ fan.running }}" hint-placeholder-val="{{ true }}">
+          <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E; position: relative">
+            <span style="font-size: 15px">Richting</span>
+            <button type="button" onClick="{{ fan.openDir }}" aria-haspopup="true" aria-expanded="{{ fan.dirExpanded }}" style="min-width: 120px; height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #3A3A3C; background: #262628; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; cursor: pointer">
+              <span>{{ fan.dirLabel }}</span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="#A0A0A0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+            <sc-if value="{{ fan.dirOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 54px; right: 0; z-index: 5; width: 160px; padding: 4px; box-sizing: border-box; background: #2A2A2C; border: 1px solid #3A3A3C; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); display: flex; flex-direction: column">
+                <sc-for list="{{ fan.dirOptions }}" as="opt" hint-placeholder-count="2">
+                  <button type="button" onClick="{{ opt.pick }}" style="height: 44px; text-align: left; padding: 0 12px; background: transparent; border: none; border-radius: 6px; color: {{ opt.color }}; font-weight: {{ opt.weight }}; font-size: 15px; cursor: pointer">{{ opt.label }}</button>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
 
-        <div style="height: 60px; display: flex; align-items: center; gap: 10px; border-top: 1px solid #2C2C2E">
-          <label for="{{ fan.speedId }}" style="font-size: 15px; width: 64px; flex-shrink: 0">Snelheid</label>
-          <input id="{{ fan.speedId }}" type="range" min="10" max="100" step="10" value="{{ fan.speed }}" onChange="{{ fan.setSpeed }}" style="flex-grow: 1; min-width: 0; height: 44px; margin: 0; accent-color: {{ accent }}; cursor: pointer">
-          <span style="font-size: 15px; width: 46px; text-align: right; color: #D8D8D8">{{ fan.speedText }}</span>
-        </div>
+          <div style="height: 60px; display: flex; align-items: center; gap: 10px; border-top: 1px solid #2C2C2E">
+            <label for="{{ fan.speedId }}" style="font-size: 15px; width: 64px; flex-shrink: 0">Snelheid</label>
+            <input id="{{ fan.speedId }}" type="range" min="10" max="100" step="10" value="{{ fan.speed }}" onChange="{{ fan.setSpeed }}" style="flex-grow: 1; min-width: 0; height: 44px; margin: 0; accent-color: {{ accent }}; cursor: pointer">
+            <span style="font-size: 15px; width: 46px; text-align: right; color: #D8D8D8">{{ fan.speedText }}</span>
+          </div>
+        </sc-if>
 
       </div>
     </sc-for>
 
     <div style="width: 188px; flex-shrink: 0; background: #1C1C1E; border-radius: 10px; padding: 0 12px; box-sizing: border-box; position: relative">
       <div style="height: 52px; display: flex; align-items: center">
-        <span style="font-size: 17px; font-weight: 600">Opslaan</span>
+        <span style="font-size: 17px; font-weight: 600">Onderhoud</span>
       </div>
       <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E; position: relative">
         <span style="font-size: 15px">Opslaan als</span>
@@ -104,6 +106,10 @@ button{font-family:inherit}
             </sc-for>
           </div>
         </sc-if>
+      </div>
+      <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E">
+        <span style="font-size: 15px">Reset</span>
+        <button type="button" onClick="{{ reset }}" aria-label="Reset" style="width: 76px; height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid #3A3A3C; background: #2A2A2C; color: #FFFFFF; font-size: 14px; cursor: pointer">Reset</button>
       </div>
     </div>
   </div>
@@ -131,6 +137,14 @@ class Component extends DCLogic {
       active: null,
       menu: null
     };
+  }
+
+  resetAll() {
+    // Onderhoud → Reset: every fan off with its lid closed (the driver runs a stopped fan briefly first).
+    const s = this.cur();
+    const fans = {};
+    Object.keys(s.fans).forEach((id) => { fans[id] = Object.assign({}, s.fans[id], { on: 0, lid: 0, mode: 0 }); });
+    this.put({ fans: fans, active: 'drive', menu: null });
   }
 
   put(patch) {
@@ -213,6 +227,7 @@ class Component extends DCLogic {
         toggleOn: () => this.change(id, { on: f.on ? 0 : 1 }),
         toggleLid: () => this.change(id, { lid: f.lid ? 0 : 1 }),
         speed: f.speed,
+        running: f.on === 1,  // Richting and Snelheid only while the fan runs
         speedText: f.speed + ' %',
         speedId: id + '-speed',
         setSpeed: (e) => this.change(id, { speed: Number(e.target.value) }),
@@ -232,6 +247,7 @@ class Component extends DCLogic {
       accent: accent,
       presets: presets,
       saveOptions: saveOptions,
+      reset: () => this.resetAll(),
       saveOpen: s.menu === 'save',
       saveExpanded: s.menu === 'save' ? 'true' : 'false',
       openSave: () => this.menu('save'),

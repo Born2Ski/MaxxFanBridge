@@ -13,6 +13,8 @@ PluginPage {
 	property string serviceUid  // set by the card: com.victronenergy.switch.maxxfan_<id>
 
 	readonly property bool connected: connectedItem.valid && connectedItem.value === 1
+	// Richting and Snelheid only while the fan runs, as on its switch-pane card (owner's wish)
+	readonly property bool running: runningItem.valid && runningItem.value === 1
 
 	function out(key, leaf) {
 		return root.serviceUid + "/SwitchableOutput/" + key + "/" + leaf
@@ -57,6 +59,7 @@ PluginPage {
 
 		PluginListRadioButtonGroup {
 			text: directionName.text
+			preferredVisible: root.running
 			dataItem.uid: root.out("direction", "Dimming")
 			optionModel: directionOptions.model
 			interactive: root.connected
@@ -65,6 +68,7 @@ PluginPage {
 
 		PluginListSlider {
 			text: speedName.text
+			preferredVisible: root.running
 			dataItem.uid: root.out("speed", "Dimming")
 			from: 10
 			to: 100
@@ -75,6 +79,7 @@ PluginPage {
 	}
 
 	PluginDataItem { id: connectedItem; uid: root.serviceUid + "/Connected" }
+	PluginDataItem { id: runningItem; uid: root.out("fan", "State") }
 	OutputName { id: fanName; base: root.serviceUid; key: "fan" }
 	OutputName { id: speedName; base: root.serviceUid; key: "speed" }
 	OutputName { id: directionName; base: root.serviceUid; key: "direction" }

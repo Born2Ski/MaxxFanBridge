@@ -1,8 +1,8 @@
 # Installing on the Pi (Venus OS)
 
 The driver `dbus-maxxfan-bridge` runs on the Raspberry Pi and creates the four switch-pane
-cards: Alle fans, Bed, Keuken and Opslaan (the *Opslaan als* menu). It talks to the two VanTurtle Smart Controllers through the
-MQTT broker built into Venus OS.
+cards: Alle fans, Bed, Keuken and Onderhoud (*Opslaan als* and Reset). It talks to the two
+VanTurtle Smart Controllers through the MQTT broker built into Venus OS.
 
 It is installed and kept up to date as a [SetupHelper](https://github.com/kwindrem/SetupHelper)
 package called **MaxxFanBridge**. SetupHelper's PackageManager puts it back after every Venus OS

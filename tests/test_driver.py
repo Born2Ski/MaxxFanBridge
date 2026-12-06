@@ -72,7 +72,9 @@ class FakeGLib:
     @classmethod
     def fire_timers(cls):
         for tid in list(cls.timers):
-            cls.timers.pop(tid)()
+            fn = cls.timers.pop(tid, None)
+            if fn is not None:  # not removed by an earlier one meanwhile (GLib would not fire it)
+                fn()
 
 
 def install_fakes():
@@ -198,6 +200,7 @@ def main():
     assert svc2[out + "mode/Dimming"] == 1
     check_main_with_shipped_config(d)
     check_plugin_card_support(d)
+    check_speed_and_direction_follow_the_motor(d)
     print("driver: all checks passed")
 
 
@@ -259,7 +262,7 @@ def check_plugin_card_support(d):
     assert presets.svc["/MaxxFan/PresetKeys"] == ["cooking", "drive"], "config.ini order"
     assert presets.svc["/MaxxFan/CustomText"] == "Aangepast"
     assert "/MaxxFan/Fan" not in presets.svc.paths, "the presets card is not a fan"
-    assert fan.svc[out + "speed/Settings/ShowUIControl"] == 1, "cards shown by default"
+    assert fan.svc[out + "lid/Settings/ShowUIControl"] == 1, "cards shown by default"
     assert fan.svc[out + "mode/Settings/ShowUIControl"] == 0, "Modus hidden by default: four rows"
     assert fan.svc.gui_write(out + "mode/Settings/ShowUIControl", 1) is True and fan.settings["mode_show"] == 1, \
         "the edit mode can show Modus again"
@@ -288,6 +291,35 @@ def check_plugin_card_support(d):
         d.CARDS_HIDDEN = False
 
 
+def check_speed_and_direction_follow_the_motor(d):
+    """Owner's wish: Snelheid and Richting are on the card only while it shows the fan running,
+    whatever turned it on or off (a touch, a report, a preset, Klep dicht). What the edit mode
+    stored still applies while it runs."""
+    out = "/SwitchableOutput/"
+    sent = []
+    fan = d.Fan("fan1", "Keuken", 60, lambda *a: sent.append(a), bus=None, keys=d.VANTURTLE_KEYS, language="nl")
+
+    def shown():
+        return tuple(fan.svc[out + k + "/Settings/ShowUIControl"] for k in ("lid", "fan", "direction", "speed", "mode"))
+    assert shown() == (1, 1, 0, 0, 0), "off at the start: Klep open and Motor only"
+    fan.set_online(True)
+    fan.on_state("on", "1")
+    assert shown() == (1, 1, 1, 1, 0), "running (reported)"
+    fan.on_state("on", "0")
+    assert shown() == (1, 1, 0, 0, 0), "stopped (keypad)"
+    assert fan.svc.gui_write(out + "fan/State", 1) is True
+    assert shown() == (1, 1, 1, 1, 0), "Motor Aan on the card: at once"
+    fan.svc[out + "lid/State"] = 1
+    assert fan.svc.gui_write(out + "lid/State", 0) is True and sent[-2:] == [("fan1", "on", 0), ("fan1", "lid", 0)]
+    assert shown() == (1, 1, 0, 0, 0), "Klep dicht stops the fan"
+    assert fan.command("fan", 1) is True and shown()[2:4] == (1, 1), "a preset"
+    # Hidden in the edit mode: stays hidden while it runs; the stored settings are untouched.
+    assert fan.svc.gui_write(out + "speed/Settings/ShowUIControl", 0) is True and fan.settings["speed_show"] == 0
+    fan.on_state("on", "0")
+    fan.on_state("on", "1")
+    assert shown() == (1, 1, 1, 0, 0) and fan.settings["direction_show"] == 1
+
+
 def check_dutch_cards(d):
     """[gui] language = nl: every text on the cards in Dutch; English stays the default."""
     import configparser
@@ -296,6 +328,9 @@ def check_dutch_cards(d):
     assert d.language(cfg) == "nl"
     fan, worker = d.make_vtwifi_fan("fan1", cfg, None, 60, lambda *a: None)
     svc, out = fan.svc, "/SwitchableOutput/"
+    assert fan.off_closes_lid is None, "not set in config.ini"
+    cfg.set("fan1", "off_closes_lid", "yes")
+    assert d.make_vtwifi_fan("fan1", cfg, None, 60, lambda *a: None)[0].off_closes_lid is True, "Reset needs it"
     assert svc["/CustomName"] == "Keuken" and svc[out + "fan/Settings/Group"] == "Keuken"
     names = {k: svc[out + k + "/Name"] for k in d.VANTURTLE_KEYS}
     # gui-v2 sorts a card's rows by name (IOChannelGroup::sortChannels); on/off second (owner's wish).

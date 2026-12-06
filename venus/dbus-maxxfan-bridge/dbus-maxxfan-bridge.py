@@ -69,7 +69,7 @@ def package_version():
 VERSION = package_version()
 log = logging.getLogger("dbus-maxxfan-bridge")
 
-TOGGLE, DIMMER, SETPOINT, DROPDOWN, SLIDER = 1, 2, 3, 6, 7
+MOMENTARY, TOGGLE, DIMMER, SETPOINT, DROPDOWN, SLIDER = 0, 1, 2, 3, 6, 7
 STATUS_OFF, STATUS_ON = 0x00, 0x09
 MODULE_CONNECTED = 0x100
 ECHO_TIMEOUT_S = 5
@@ -88,19 +88,21 @@ BY_MQTT = {o[4]: o for o in OUTPUTS}
 ALL_KEYS = tuple(BY_KEY)
 VANTURTLE_KEYS = ("fan", "speed", "direction", "lid", "mode")  # keys cannot set a setpoint
 HIDDEN = ("mode",)  # not on the cards unless shown in the edit mode (owner's wish: four rows)
+FOLLOW_MOTOR = ("speed", "direction")  # on the card only while the fan runs (owner's wish)
 # What the cards say, per [gui] language in config.ini. gui-v2 draws the rest (On/Off, menus)
 # in the language chosen in Venus OS itself.
 TEXTS = {
     "en": {"fan": "Fan", "speed": "Speed", "direction": "Direction", "lid": "Lid", "mode": "Mode",
            "setpoint": "Auto setpoint", "direction_labels": ["Intake", "Exhaust"],
            "mode_labels": ["Manual", "Auto"], "save": "Save as", "presets": "Fan presets",
-           "save_card": "Save", "custom": "Custom"},
+           "reset": "Reset", "tools_card": "Maintenance", "former_tools_card": "Save", "custom": "Custom"},
     # gui-v2 sorts a card's rows by name; Motor puts on/off second, after Klep open (owner's wish).
     "nl": {"fan": "Motor", "speed": "Snelheid", "direction": "Richting", "lid": "Klep open",
            "mode": "Modus", "setpoint": "Thermostaat", "direction_labels": ["Inblazen", "Afzuigen"],
            "mode_labels": ["Handmatig", "Automatisch"], "save": "Opslaan als", "presets": "Alle fans",
-           # Save as on a card of its own, sorted after the fan cards (owner's wish)
-           "save_card": "Opslaan", "custom": "Aangepast"},
+           # Save as and Reset on a card of their own, sorted after the fan cards (owner's wish);
+           # v2.8 to v2.10 called it Opslaan
+           "reset": "Reset", "tools_card": "Onderhoud", "former_tools_card": "Opslaan", "custom": "Aangepast"},
 }
 
 
@@ -128,18 +130,19 @@ class PrivateSystemBus(dbus.bus.BusConnection):
         return dbus.bus.BusConnection.__new__(cls, dbus.bus.BusConnection.TYPE_SYSTEM)
 
 
-def moved_card(stored, old_default, new_default):
+def moved_card(stored, old_defaults, new_default):
     """An output's card (its Group) after its default card changed: moved if it was still on
-    the old default, left where the user put it otherwise."""
-    return new_default if stored == old_default else stored
+    one of the old defaults, left where the user put it otherwise."""
+    return new_default if stored in old_defaults else stored
 
 
 def switch_service(bus, service_name, base, name, instance, outputs, on_write, connection,
-                   product, serial, cards=None):
+                   product, serial, cards=None, former=()):
     """A com.victronenergy.switch service (not yet registered) with one SwitchableOutput per
     entry of outputs, plus the settings that keep what the user edits in the GUI (names,
     groups, visibility, control types). An output is on the card called name unless cards
-    ({key: card}) gives it another. Returns (service, settings)."""
+    ({key: card}) gives it another; one still stored on name or on a card in former (earlier
+    defaults) is moved there once. Returns (service, settings)."""
     cards = cards or {}
     entries = {
         "instance": [base + "/ClassAndVrmInstance", "switch:%d" % instance, 0, 0],
@@ -152,8 +155,8 @@ def switch_service(bus, service_name, base, name, instance, outputs, on_write, c
         entries[key + "_type"] = ["%s/%s/Type" % (base, key), otype, 0, 13]
     settings = SettingsDevice(bus, entries, eventCallback=None, timeout=10)
     group = {key: settings[key + "_group"] for key, *_rest in outputs}
-    for key, card in cards.items():  # stored on the main card by v2.7 and older: moved once
-        moved = moved_card(group[key], name, card)
+    for key, card in cards.items():
+        moved = moved_card(group[key], (name,) + tuple(former), card)
         if moved != group[key]:
             # Published from here: reading the setting back still gives the old value for a
             # while (seen on the Pi, v2.8: the card only moved after a restart).
@@ -233,6 +236,7 @@ class Fan:
         self.online = False
         self.node = {}  # last value reported by the node, per mqtt key
         self.on_touch = None  # called with the fan id after each control touched on the screen
+        self.off_closes_lid = None  # True: the fan closes its lid itself when it stops (Reset uses it)
         self._resync_timer = None
         self._last_sent = None  # (mqtt key, value) of the last command
 
@@ -244,6 +248,7 @@ class Fan:
         if "setpoint" in keys:
             self.svc.add_path("/SwitchableOutput/setpoint/Measurement", None)
         self.svc.add_path("/MaxxFan/Fan", 1)  # how the gui-v2 plugin card finds the fans
+        self._follow_motor(self.svc["/SwitchableOutput/fan/State"] if "fan" in self.keys else 1)
         self.svc.register()
 
     # ---- GUI -> node -------------------------------------------------------
@@ -264,6 +269,8 @@ class Fan:
         if sub == "State":
             wanted = 1 if value else 0
             self.svc["/SwitchableOutput/%s/Status" % key] = STATUS_ON if wanted else STATUS_OFF
+            if key == "fan":
+                self._follow_motor(wanted)
         else:  # Dimming
             low, high, step, _unit = dim
             wanted = snap(value, low, high, step)
@@ -365,12 +372,23 @@ class Fan:
         else:
             self.svc[p + "State"] = 1 if value else 0
             self.svc[p + "Status"] = STATUS_ON if value else STATUS_OFF
+            if key == "fan":
+                self._follow_motor(value)
+
+    def _follow_motor(self, on):
+        """Snelheid and Richting are on the card only while it shows the fan running (owner's
+        wish). Only the published ShowUIControl changes: what the edit mode stored applies
+        while the fan runs."""
+        for key in FOLLOW_MOTOR:
+            if key in self.keys and not CARDS_HIDDEN:
+                self.svc["/SwitchableOutput/%s/Settings/ShowUIControl" % key] = self.settings[key + "_show"] if on else 0
 
 
 # ---- presets ------------------------------------------------------------------
 
 PRESET_ORDER = ("mode", "fan", "lid", "direction", "speed")  # leave Auto first, speed last
 PRESET_SETTLE_S = 60  # after this long, a preset whose fans have drifted is no longer lit
+RESET_RUN_S = 15  # Reset: a stopped fan runs this long, so its lid is open (7 s stroke) before the stop
 
 
 def parse_target(text):
@@ -458,16 +476,20 @@ class Presets:
         self.targets = {key: dict(t) for key, _label, t in presets}
         self.fans, self.store, self.clock = fans, store, clock
         self.active = self.applied_at = None
+        self.reset_timers = {}  # fan id -> GLib source of a pending stop (Reset)
         self._load()
 
         self.outputs = [(key, self.labels[key], TOGGLE, (TOGGLE,), None, None, None) for key in self.order]
         self.outputs.append(("save", TEXTS[language]["save"], DROPDOWN, (DROPDOWN,), None, (0, len(self.order), 1, None),
                              ["—"] + [self.labels[k] for k in self.order]))
+        self.outputs.append(("reset", TEXTS[language]["reset"], MOMENTARY, (MOMENTARY,), None, None, None))
+        tools = TEXTS[language]["tools_card"]
         self.by_key = {o[0]: o for o in self.outputs}
         self.svc, self.settings = switch_service(
             bus, "com.victronenergy.switch.maxxfan_presets", "/Settings/Devices/maxxfan_presets",
             name, instance, self.outputs, self._on_write, "Presets for %s" % ", ".join(fans),
-            "MaxxFan presets", "maxxfan-presets", cards={"save": TEXTS[language]["save_card"]})
+            "MaxxFan presets", "maxxfan-presets", cards={"save": tools, "reset": tools},
+            former=(TEXTS[language]["former_tools_card"],))
         self.svc["/Connected"] = 1
         self.svc["/State"] = MODULE_CONNECTED
         # For the gui-v2 plugin card: the presets in config.ini order, and the word it shows
@@ -491,6 +513,11 @@ class Presets:
                 self.save(self.order[index - 1])
             GLib.idle_add(self._set, path, 0)  # a menu of actions: back to "—"
             return True
+        if key == "reset":
+            if int(value) != 1:
+                return True  # the button let go
+            GLib.idle_add(self._set, path, 0)  # a push button, also where nothing lets go of it
+            return self.reset()
         if value:
             return self.apply(key)
         if self.active == key:
@@ -529,10 +556,50 @@ class Presets:
         log.info("preset %s saved: %s", key, self.texts(key))
         self._light(key)
 
+    def reset(self):
+        """Onderhoud → Reset (owner's wish): every fan off with its lid closed for sure, so the
+        driver's memory of the lids is right again. A fan that closes its lid itself when it
+        stops (off_closes_lid = yes) is switched off; if it is off already it first runs for
+        RESET_RUN_S (its lid opens by itself), because only a stop closes the lid. Other fans
+        get "off, lid closed" as Rijden would, which trusts the lid memory."""
+        sent = False
+        for fan_id, fan in self.fans.items():
+            if not fan.online:
+                log.warning("reset: %s is offline, left alone", fan_id)
+                continue
+            sent = True
+            self._cancel_reset(fan_id)
+            if fan.off_closes_lid is not True:
+                fan.command("lid", 0)  # switches the fan off first
+                log.info("reset: %s off, lid closed by the driver's memory", fan_id)
+            elif fan.snapshot().get("fan") == 1:
+                fan.command("fan", 0)
+                log.info("reset: %s off; it closes its lid itself", fan_id)
+            else:
+                fan.command("fan", 1)
+                self.reset_timers[fan_id] = GLib.timeout_add_seconds(
+                    RESET_RUN_S, lambda fan_id=fan_id: self._reset_stop(fan_id))
+                log.info("reset: %s runs %d s, then off; it closes its lid itself", fan_id, RESET_RUN_S)
+        if not sent:
+            log.warning("reset: no fan reachable")
+        return sent
+
+    def _reset_stop(self, fan_id):
+        self.reset_timers.pop(fan_id, None)
+        if not self.fans[fan_id].command("fan", 0):
+            log.warning("reset: %s went offline before it could be switched off", fan_id)
+        return False
+
+    def _cancel_reset(self, fan_id):
+        tid = self.reset_timers.pop(fan_id, None)
+        if tid is not None:
+            GLib.source_remove(tid)
+
     def texts(self, key):
         return {fan_id: "keep" if t is None else format_target(t) for fan_id, t in self.targets[key].items()}
 
     def _touched(self, fan_id):
+        self._cancel_reset(fan_id)  # a touch on that fan takes over from Reset
         if self.active and self.targets[self.active].get(fan_id) is not None:
             self._light(None)
 
@@ -805,6 +872,7 @@ def make_vtwifi_fan(section, cfg, bus, instance, publish_raw, clock=None):
         boot_id=vtwifi.read_boot_id(),  # fan off and lid closed after the Pi starts
         **extra)
     fan.publish = lambda _fan_id, key, value: worker.command(key, value)
+    fan.off_closes_lid = worker.off_closes_lid
     return fan, worker
 
 

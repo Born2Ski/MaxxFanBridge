@@ -91,7 +91,7 @@ def test_shipped_config():
     # and Opslaan als on a card of its own after the fan cards.
     titles = [cfg.get(s, "name") for s in fans]
     assert all(cfg.get("presets", "name").casefold() < t.casefold() for t in titles), titles
-    assert all(t.casefold() < d.TEXTS["nl"]["save_card"].casefold() for t in titles), titles
+    assert all(t.casefold() < d.TEXTS["nl"]["tools_card"].casefold() for t in titles), titles
 
 
 def test_config_errors():
@@ -154,7 +154,8 @@ def test_card_and_apply():
                                                  "Ventilatie slapen"]
     assert svc[OUT + "save/Name"] == "Save as", "English unless told otherwise"
     assert svc[OUT + "save/Settings/Type"] == 6 and svc[OUT + "cooking/Settings/Group"] == "Fan presets"
-    assert svc[OUT + "save/Settings/Group"] == "Save", "Save as has a card of its own"
+    assert svc[OUT + "save/Settings/Group"] == svc[OUT + "reset/Settings/Group"] == "Maintenance"
+    assert svc[OUT + "reset/Settings/Type"] == 0 and svc[OUT + "reset/Settings/ValidTypes"] == 1, "a push button"
     assert svc.gui_write(OUT + "sleep/Settings/CustomName", "Night") is True
     assert presets.settings["sleep_name"] == "Night"
 
@@ -292,20 +293,67 @@ def dutch_presets(stored=None):
         d.SettingsDevice = plain
 
 
-def test_save_menu_has_a_card_of_its_own():
-    """Opslaan als sits on its own card, Opslaan, after the fan cards (owner's wish). gui-v2
-    keeps a card's title in the Venus OS settings, so an install from v2.7 or older, which
-    has it stored on Alle fans, is moved once; a card the owner picked in the edit mode stays."""
+def test_onderhoud_card():
+    """Opslaan als and Reset sit on a card of their own, Onderhoud, after the fan cards (owner's
+    wish), in that order (gui-v2 sorts rows by name). gui-v2 keeps a card's title in the Venus
+    OS settings, so an install that has Opslaan als on Alle fans (v2.7 and older) or on Opslaan
+    (v2.8 to v2.10) gets it moved once; a card the owner picked in the edit mode stays."""
     p = dutch_presets()
-    assert p.svc[OUT + "save/Settings/Group"] == "Opslaan" and p.svc[OUT + "save/Name"] == "Opslaan als"
+    assert p.svc[OUT + "save/Settings/Group"] == p.svc[OUT + "reset/Settings/Group"] == "Onderhoud"
+    assert p.svc[OUT + "save/Name"] == "Opslaan als" and p.svc[OUT + "reset/Name"] == "Reset"
+    assert "Opslaan als".casefold() < "Reset".casefold()
     assert all(p.svc[OUT + k + "/Settings/Group"] == "Alle fans" for k in p.order)
-    p = dutch_presets({"save_group": "Alle fans"})
-    assert p.svc[OUT + "save/Settings/Group"] == "Opslaan", "moved on the first start, not only after a restart"
-    assert p.settings.written == {"save_group": "Opslaan"}, p.settings.written
+    for before in ("Alle fans", "Opslaan"):
+        p = dutch_presets({"save_group": before})
+        assert p.svc[OUT + "save/Settings/Group"] == "Onderhoud", "moved on the first start, not only after a restart"
+        assert p.settings.written == {"save_group": "Onderhoud"}, p.settings.written
     p = dutch_presets({"save_group": "Knoppen"})
     assert p.svc[OUT + "save/Settings/Group"] == "Knoppen" and p.settings.written == {}
     assert p.svc.gui_write(OUT + "save/Settings/Group", "Alle fans") is True
     assert p.settings.written == {"save_group": "Alle fans"}, "the edit mode can still put it back"
+
+
+def test_reset():
+    """Onderhoud → Reset (owner's wish): every fan off with its lid closed for sure, so the
+    lid memory is right again. A fan that closes its lid itself when it stops is stopped; one
+    that is off runs first (its lid opens by itself), then is stopped. Other fans get off and
+    lid closed, by the lid memory. A touch on a fan takes over from Reset."""
+    fans, sent = make_fans()
+    fans["fan1"].off_closes_lid = fans["fan2"].off_closes_lid = True
+    presets = d.Presets(d.read_presets(shipped_config(), list(fans)), fans, None, 62, clock=Clock())
+    show(fans["fan1"], fan=1, speed=40, direction=1, lid=1, mode=0)  # running
+    show(fans["fan2"], fan=0, lid=1, mode=0)  # off with its lid open, as Ventilatie slapen leaves it
+    FakeGLib.timers.clear()
+    FakeGLib.idles.clear()
+    assert presets.svc.gui_write(OUT + "reset/State", 1) is True
+    assert sent == [("fan1", "on", 0), ("fan2", "on", 1)], sent
+    FakeGLib.run_idles()
+    assert presets.svc[OUT + "reset/State"] == 0, "back up, also where nothing lets go of the button"
+    del sent[:]
+    FakeGLib.fire_timers()  # RESET_RUN_S later
+    assert sent == [("fan2", "on", 0)], sent
+    assert presets.svc.gui_write(OUT + "reset/State", 0) is True and sent == [("fan2", "on", 0)], "letting go"
+
+    # Both off now: both run first. A touch on Bed takes over, so only Keuken is stopped.
+    del sent[:]
+    presets.svc.gui_write(OUT + "reset/State", 1)
+    FakeGLib.run_idles()
+    assert sent == [("fan1", "on", 1), ("fan2", "on", 1)], sent
+    fans["fan2"].svc.gui_write(OUT + "speed/Dimming", 30)
+    del sent[:]
+    FakeGLib.fire_timers()
+    assert sent == [("fan1", "on", 0)], sent
+
+    # A fan that does not close its lid itself: off and lid closed, as Rijden would.
+    fans["fan2"].off_closes_lid = None
+    fans["fan1"].set_online(False)
+    show(fans["fan2"], fan=1, lid=1)
+    del sent[:]
+    presets.svc.gui_write(OUT + "reset/State", 1)
+    FakeGLib.run_idles()
+    assert sent == [("fan2", "on", 0), ("fan2", "lid", 0)], "offline Keuken left alone: %r" % sent
+    fans["fan2"].set_online(False)
+    assert presets.svc.gui_write(OUT + "reset/State", 1) is False, "no fan reachable: refused"
 
 
 def test_save_as():

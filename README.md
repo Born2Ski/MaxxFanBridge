@@ -45,17 +45,21 @@ Ventilatie koken:
 │ Ventilatie koken     [ Aan ]│  │ Richting       [ Inblazen  ▾ ] │  │ Richting       [ Afzuigen  ▾ ] │
 │ Ventilatie slapen    [ Uit ]│  │ Snelheid   ──●────────    30 % │  │ Snelheid   ─────●─────    80 % │
 └─────────────────────────────┘  └────────────────────────────────┘  └────────────────────────────────┘
-┌────────── Opslaan ──────────┐
+┌───────── Onderhoud ─────────┐
 │ Opslaan als         [ — ▾ ] │
+│ Reset            [ Reset ]  │
 └─────────────────────────────┘   ← the fourth card, right of Keuken
 ```
 
 - **Alle fans** sets both fans with one tap: Rijden, Standaard ventilatie, Ventilatie koken,
-  Ventilatie slapen. *Opslaan als*, on a card of its own (**Opslaan**, after the fan cards),
-  stores the fans as they are into a preset. Contents are in `config.ini`. gui-v2 sorts the
-  cards alphabetically by title, which is what puts Alle fans on the left and Opslaan on the
-  right, and the rows of a card alphabetically by name: the on/off row is called **Motor** so
+  Ventilatie slapen. *Opslaan als*, on a card of its own (**Onderhoud**, after the fan
+  cards), stores the fans as they are into a preset. Contents are in `config.ini`. gui-v2 sorts
+  the cards alphabetically by title, which is what puts Alle fans on the left and Onderhoud on
+  the right, and the rows of a card alphabetically by name: the on/off row is called **Motor** so
   that it comes second, and the preset names are chosen to sort in the order above.
+- **Reset** (on Onderhoud) gets both fans off with their lids closed for sure: a running fan
+  is switched off and closes its lid itself; one that is off runs for 15 seconds first (its
+  lid opens), then stops. Use it when a card shows the lid the wrong way.
 - **Klep open** off switches the fan off first; switching it on only opens the lid, the fan
   stays off until you switch it on.
 - What a card can trust: Motor and Snelheid are reported by the controller, so they
@@ -101,8 +105,10 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 
 | Assumption | Source | Risk if wrong |
 |---|---|---|
-| Smart Controller MQTT: one topic per field both ways, QoS 1, full state on connect, keepalive every 60 s, speed 1–10, lid "any value triggers" | VanTurtle WiFi firmware documentation. Seen on the Pi with the Keuken controller: keepalive every 60 s; values **not** retained; all four values sent after each command or change, unchanged ones too. Full state on connect not seen yet | Adjust `vtwifi.py` |
+| Smart Controller MQTT: one topic per field both ways, QoS 1, full state on connect, keepalive every 60 s, speed 1–10, lid "any value triggers" | VanTurtle WiFi firmware documentation. Seen on the Pi with the Keuken controller: keepalive every 60 s; values **not** retained; all four values sent after each command or change, unchanged ones too. Full state on connect seen with the Bed controller after it restarted | Adjust `vtwifi.py` |
 | After a power cut the fan comes back off, with the lid where it was | Bench check 12f expects it | The driver's close after a Pi start could open the lid again on a fan with `off_closes_lid = yes`, if the fan came back running and its controller did not send its values on connect |
+| gui-v2 hides and shows a card's row when the driver changes its `ShowUIControl` while the card is open (Richting and Snelheid follow Motor) | The edit mode changes the same value live; not seen on the Pi yet | The rows only change after reopening the switch pane |
+| gui-v2 shows the Reset row (type 0, momentary) as a push button that writes `State` 1 when pressed | gui-v2 has a delegate for type 0 (`SwitchableOutputCardDelegate_0.qml`); not seen on the Pi yet. The driver puts `State` back to 0 itself | If the row looks wrong, its type can be changed in the edit mode, or Reset moved to a toggle |
 | Echo suppress ignores *all* incoming messages for its window, not just echoes | Inferred from VanTurtle's description | If it only ignores echoes, the driver is just a little slower than needed |
 | Whether MQTT direction is absolute or a toggle | Not documented (REST and web app toggle) | Driver works either way; never repeats it |
 | Which way MQTT direction 0 and 1 are | VanTurtle: "0 = maybe forward, 1 = maybe reverse"; the driver reads 0 as intake. Keuken: right way round (seen on the Pi); Bed not checked | Richting shown the wrong way round: `swap_direction = yes` (bench check 12d) |

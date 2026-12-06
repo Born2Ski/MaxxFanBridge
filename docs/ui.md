@@ -31,9 +31,9 @@ Open the switch pane with the switch icon in the top bar of the touchscreen.
 ┌──────────────── Keuken ────────────────────┐  ┌────────────────── Bed ─────────────────────┐
 │ Klep open                          [ Aan ] │  │ Klep open                          [ Uit ] │
 │ Motor                              [ Aan ] │  │ Motor                              [ Uit ] │
-│ Richting                    [ Afzuigen ▾ ] │  │ Richting                    [ Inblazen ▾ ] │
-│ Snelheid         ───────●────────    60 %  │  │ Snelheid         ──●─────────────    20 %  │
-└────────────────────────────────────────────┘  └────────────────────────────────────────────┘
+│ Richting                    [ Afzuigen ▾ ] │  └────────────────────────────────────────────┘
+│ Snelheid         ───────●────────    60 %  │     ← Bed is off: no Richting, no Snelheid
+└────────────────────────────────────────────┘
 ```
 
 | Control (nl / en) | Output key | gui-v2 type | D-Bus value |
@@ -49,7 +49,13 @@ order them. The on/off row is called **Motor** so that it comes second, after Kl
 choice; in English the order is Direction, Fan, Lid, Speed). A row renamed in the switch pane's
 edit mode moves to where its new name sorts.
 
-Modus is hidden on the cards, so each fan card has four rows (owner's choice). It still exists:
+**Richting and Snelheid are only on the card while it shows the fan running** (owner's
+choice): tap Motor Aan and they appear, so set the speed after switching on. Whatever starts
+or stops the fan counts: a touch, the keypad, a preset, Klep dicht. The driver only changes
+the rows' *ShowUIControl* that gui-v2 reads; what you chose for them in the edit mode is kept
+and applies while the fan runs.
+
+Modus is hidden on the cards, so each fan card has at most four rows (owner's choice). It still exists:
 presets can use `auto`, the fan's own Auto (keypad, remote) is still followed, and the switch
 pane's edit mode shows it again (its *ShowUIControl*, kept in the Venus OS settings).
 
@@ -100,8 +106,9 @@ are chosen to sort in the order the owner wants:
 │ Ventilatie slapen    [ Uit ]│
 └─────────────────────────────┘
 
-┌────────── Opslaan ──────────┐
+┌───────── Onderhoud ─────────┐
 │ Opslaan als         [ — ▾ ] │     ← a card of its own, after Bed and Keuken
+│ Reset            [ Reset ]  │
 └─────────────────────────────┘
 ```
 
@@ -126,9 +133,18 @@ These are starting points; change them in `config.ini`, or on the screen with *O
   the fans still show it.
 - **Opslaan als** stores what the fan cards show now into the chosen preset, and lights it. The
   menu then goes back to "—". Saved presets live in `presets.json` and win over `config.ini`.
-  It has a card of its own, **Opslaan**, which sorts after the fan cards, so it is out of the
-  way of the preset buttons (owner's choice). A Pi that had it on Alle fans (v2.7 and older)
-  gets it moved once; if you put it on another card in the edit mode, it stays there.
+  It has a card of its own, **Onderhoud**, which sorts after the fan cards, so it is out of
+  the way of the preset buttons (owner's choice). A Pi that had it on Alle fans (v2.7 and
+  older) or on a card called Opslaan (v2.8 to v2.10) gets it moved once; if you put it on
+  another card in the edit mode, it stays there.
+- **Reset** (a push button on Onderhoud, below *Opslaan als*) gets every fan off with its lid
+  closed for sure, and so puts the driver's lid memory right again (owner's choice). A fan
+  that closes its lid itself when it stops (`off_closes_lid = yes`, both fans) is switched
+  off; if it is off already, it first runs for 15 seconds so its lid opens, because only a
+  stop closes it. Other fans get "off, lid closed" as Rijden would, which trusts the lid
+  memory. Touching a fan's controls during those 15 seconds takes it out of the Reset.
+  Afterwards Rijden lights by itself. Not yet tried on the Pi: how gui-v2 draws the push
+  button.
 - A fan that is disconnected is left alone; a preset with no reachable fan is refused.
 - Rename a preset, or hide *Opslaan als*, in the switch pane's edit mode like any other
   control. gui-v2 has no way to reorder cards or rows other than their names: a renamed preset
@@ -168,7 +184,8 @@ switch pane. The package installs one, **Alle fans**, as a single card for both 
 - **Aangepast** is lit when no preset is on (a fan was changed by hand, keypad or remote).
   Tapping it opens both fans on one page.
 - **Bed ›** and **Keuken ›** open that fan's page, with Klep open, Motor, Richting and Snelheid
-  in that order, which behave exactly as on the fan's own card. Modus is not there either; the
+  in that order (Richting and Snelheid only while the fan runs), which behave exactly as on
+  the fan's own card. Modus is not there either; the
   fan's row on the card still says *Automatisch* when the keypad or remote put the fan in Auto.
 - The preset icons are greyed out while no fan is connected: the driver would refuse them.
 - All texts come from the driver: the names in `config.ini`, and whatever was renamed in the

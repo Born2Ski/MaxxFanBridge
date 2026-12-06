@@ -106,7 +106,7 @@ The last line makes the Pi look for a new version once a day, whenever it has in
 ### ✅ Check 1: the cards are there
 
 - Tap the switch icon in the top bar of the touchscreen. Four cards: **Alle fans**, then
-  **Bed** and **Keuken** (greyed out: no controllers yet, that's expected), then **Opslaan**.
+  **Bed** and **Keuken** (greyed out: no controllers yet, that's expected), then **Onderhoud**.
 - If not: `svstat /service/dbus-maxxfan-bridge` should say `up`, and
   `tail /var/log/dbus-maxxfan-bridge/current | tai64nlocal` says what is wrong. An install
   refused for "paho-mqtt is missing" has its own row in the troubleshooting table.
@@ -384,8 +384,10 @@ That's it: the setup is done.
   instead; then press Open/Close on the keypad once.
 - **After an update** or a restart of the driver nothing moves. Until a fan reports again, its
   card shows the values it had before.
-- **Modus is hidden** on the cards (four rows each). The fan's own Auto still works from the
-  keypad and the remote, and presets can use it; the switch pane's edit mode shows Modus again.
+- **Richting and Snelheid** only show while the fan runs: switch Motor on first, then set them.
+- **Modus is hidden** on the cards (four rows each at most). The fan's own Auto still works from
+  the keypad and the remote, and presets can use it; the switch pane's edit mode shows Modus
+  again.
 - **Touching anything while the fan is in Automatisch** (from the keypad) switches it to
   Handmatig first.
 - **Ceiling keypad and remote** keep working. Motor and Snelheid on the card follow
@@ -398,8 +400,11 @@ That's it: the setup is done.
   by itself.
 - **Alle fans**: one tap sets both fans, and the lit preset shows what is active. It goes dark when
   someone changes a fan afterwards, and lights by itself when the fans are as a preset sets
-  them (both off with the lids closed: Rijden). **Opslaan als**, on its own card *Opslaan* after the fan
-  cards, stores what the fan cards show now into a preset.
+  them (both off with the lids closed: Rijden). **Opslaan als**, on the card *Onderhoud* after
+  the fan cards, stores what the fan cards show now into a preset.
+- **Reset** (Onderhoud): both fans off with their lids closed for sure. A fan that is off runs
+  for 15 seconds first, so its lid opens and then closes when it stops. Use it when a card
+  shows the lid the wrong way.
 - **Names, order, hiding a control**: the switch pane's edit mode. Preset contents: *Opslaan als*,
   or the `[preset …]` sections in `config.ini`. More in [`docs/ui.md`](docs/ui.md).
 

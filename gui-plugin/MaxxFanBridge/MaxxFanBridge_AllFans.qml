@@ -44,6 +44,13 @@ PluginPage {
 		readonly property PluginDataItem item: PluginDataItem { uid: base + "/Connected" }
 	}
 
+	// Richting and Snelheid only while that fan runs, as on its switch-pane card (owner's wish)
+	component Running: QtObject {
+		property string base
+		readonly property bool value: item.valid && item.value === 1
+		readonly property PluginDataItem item: PluginDataItem { uid: base + "/SwitchableOutput/fan/State" }
+	}
+
 	PluginItemListView {
 		PluginSettingsListHeader {
 			text: root.name1
@@ -68,7 +75,7 @@ PluginPage {
 
 		PluginListRadioButtonGroup {
 			text: names1.direction.text
-			preferredVisible: root.uid1.length > 0
+			preferredVisible: root.uid1.length > 0 && running1.value
 			dataItem.uid: root.uid1 + "/SwitchableOutput/direction/Dimming"
 			optionModel: names1.directionOptions.model
 			interactive: connected1.value
@@ -77,7 +84,7 @@ PluginPage {
 
 		PluginListSlider {
 			text: names1.speed.text
-			preferredVisible: root.uid1.length > 0
+			preferredVisible: root.uid1.length > 0 && running1.value
 			dataItem.uid: root.uid1 + "/SwitchableOutput/speed/Dimming"
 			from: 10
 			to: 100
@@ -109,7 +116,7 @@ PluginPage {
 
 		PluginListRadioButtonGroup {
 			text: names2.direction.text
-			preferredVisible: root.uid2.length > 0
+			preferredVisible: root.uid2.length > 0 && running2.value
 			dataItem.uid: root.uid2 + "/SwitchableOutput/direction/Dimming"
 			optionModel: names2.directionOptions.model
 			interactive: connected2.value
@@ -118,7 +125,7 @@ PluginPage {
 
 		PluginListSlider {
 			text: names2.speed.text
-			preferredVisible: root.uid2.length > 0
+			preferredVisible: root.uid2.length > 0 && running2.value
 			dataItem.uid: root.uid2 + "/SwitchableOutput/speed/Dimming"
 			from: 10
 			to: 100
@@ -143,4 +150,6 @@ PluginPage {
 	FanTexts { id: names2; base: root.uid2 }
 	Connected { id: connected1; base: root.uid1 }
 	Connected { id: connected2; base: root.uid2 }
+	Running { id: running1; base: root.uid1 }
+	Running { id: running2; base: root.uid2 }
 }

@@ -64,6 +64,15 @@ import test_vtboard as tb  # noqa: E402
 import test_driver as td  # noqa: E402
 
 
+def follow_ignoring_edit_mode(orig):
+    """Fan._follow_motor showing the rows while running even when the edit mode hid them."""
+    def _follow_motor(self, on):
+        for key in tp.d.FOLLOW_MOTOR:
+            if key in self.keys:
+                self.svc["/SwitchableOutput/%s/Settings/ShowUIControl" % key] = 1 if on else 0
+    return _follow_motor
+
+
 def shown_ignoring_online(orig):
     """Presets.shown_preset without the online check: a fan nobody hears from counts as showing."""
     def shown_preset(self):
@@ -406,14 +415,26 @@ def main():
         run_p("Dutch card ignores reports", "on_state", reports_by_entry,
               lambda: td.check_dutch_cards(tp.d), owner=tp.d.Fan),
         run_p("Modus shown by default", "HIDDEN", (), lambda: td.check_plugin_card_support(tp.d)),
+        run_p("Snelheid and Richting while off", "FOLLOW_MOTOR", (),
+              lambda: td.check_speed_and_direction_follow_the_motor(tp.d)),
+        run_p("edit mode ignored while running", "_follow_motor", follow_ignoring_edit_mode,
+              lambda: td.check_speed_and_direction_follow_the_motor(tp.d), owner=tp.d.Fan),
         run_p("on/off last on the card", "TEXTS", lambda orig: dict(orig, nl=dict(orig["nl"], fan="Ventilator")),
               lambda: td.check_dutch_cards(tp.d)),
-        run_p("Opslaan als on Alle fans", "TEXTS", lambda orig: dict(orig, nl=dict(orig["nl"], save_card="Alle fans")),
-              tp.test_save_menu_has_a_card_of_its_own),
+        run_p("Opslaan als on Alle fans", "TEXTS", lambda orig: dict(orig, nl=dict(orig["nl"], tools_card="Alle fans")),
+              tp.test_onderhoud_card),
         run_p("old install keeps Opslaan als there", "moved_card", lambda orig: (lambda stored, old, new: stored),
-              tp.test_save_menu_has_a_card_of_its_own),
+              tp.test_onderhoud_card),
+        run_p("v2.8 card Opslaan kept", "TEXTS", lambda orig: dict(orig, nl=dict(orig["nl"], former_tools_card="-")),
+              tp.test_onderhoud_card),
         run_p("owner's card for Opslaan als lost", "moved_card", lambda orig: (lambda stored, old, new: new),
-              tp.test_save_menu_has_a_card_of_its_own),
+              tp.test_onderhoud_card),
+        run_p("reset: button does nothing", "reset", lambda orig: (lambda self: True),
+              tp.test_reset, owner=tp.d.Presets),
+        run_p("reset: no stop after the run", "_reset_stop", lambda orig: (lambda self, fan_id: False),
+              tp.test_reset, owner=tp.d.Presets),
+        run_p("reset: touch does not take over", "_cancel_reset", lambda orig: (lambda self, fan_id: None),
+              tp.test_reset, owner=tp.d.Presets),
     ]
     card, page = "MaxxFanBridge_Card.qml", "MaxxFanBridge_Fan.qml"
     results += [
@@ -427,6 +448,9 @@ def main():
         run_plugin("plugin: tap sends nothing", card, "chooser.setValue(1)", "chooser.setValue(0)"),
         run_plugin("plugin: page usable when offline", page, 'dataItem.uid: root.out("fan", "State")\n\t\t\tinteractive: root.connected',
                    'dataItem.uid: root.out("fan", "State")\n\t\t\tinteractive: true'),
+        run_plugin("plugin: Snelheid shown while off", page,
+                   'preferredVisible: root.running\n\t\t\tdataItem.uid: root.out("speed"',
+                   'preferredVisible: true\n\t\t\tdataItem.uid: root.out("speed"'),
         run_plugin("plugin: Modus back on the fan page", page, 'dataItem.uid: root.out("lid", "State")',
                    'dataItem.uid: root.out("lid", "State")\n\t\t}\n\t\tPluginListRadioButtonGroup {\n'
                    '\t\t\ttext: "Modus"\n\t\t\tdataItem.uid: root.out("mode", "Dimming")'),

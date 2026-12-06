@@ -263,6 +263,9 @@ def test_fan_page(app):
     QMetaObject.invokeMethod(rows[0], "click")
     assert sent == [("fan1", "dir", 0), ("fan1", "speed", 60), ("fan1", "on", 0), ("fan1", "lid", 0)], \
         "Inblazen, 60 %, and closing the lid switches the fan off first: %r" % sent
+    bus.refresh()
+    assert [r.property("text") for r in list_rows(view)] == ["Klep open", "Motor"], \
+        "Richting and Snelheid only while the fan runs, as on the switch card"
 
     # Not connected: the controls are greyed out and write nothing.
     fans["fan1"].set_online(False)
@@ -279,13 +282,15 @@ def test_all_fans_page(app):
         "title": "Alle fans", "uid1": "dbus/com.victronenergy.switch.maxxfan_fan2", "name1": "Bed",
         "uid2": "dbus/com.victronenergy.switch.maxxfan_fan1", "name2": "Keuken"})
     texts = [r.property("text") for r in list_rows(view)]
-    assert texts == ["Bed", "Klep open", "Motor", "Richting", "Snelheid",
-                     "Keuken", "Klep open", "Motor", "Richting", "Snelheid"], texts
+    assert texts == ["Bed", "Klep open", "Motor",
+                     "Keuken", "Klep open", "Motor", "Richting", "Snelheid"], "Bed is off: %r" % texts
     rows = list_rows(view)
     del sent[:]
     QMetaObject.invokeMethod(rows[2], "click")  # Bed's Motor
-    QMetaObject.invokeMethod(rows[9], "move", Q_ARG_REAL(40))  # Keuken's Snelheid
+    QMetaObject.invokeMethod(rows[7], "move", Q_ARG_REAL(40))  # Keuken's Snelheid
     assert sent == [("fan2", "on", 1), ("fan1", "speed", 40)], sent
+    bus.refresh()
+    assert [r.property("text") for r in list_rows(view)][:5] == ["Bed", "Klep open", "Motor", "Richting", "Snelheid"]
     view.resize(800, 720)
     screenshot(view, "all-fans")
 
