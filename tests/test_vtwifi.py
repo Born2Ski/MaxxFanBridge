@@ -508,7 +508,7 @@ def test_off_closes_lid():
         r.touch("lid", 0)
         r.run(30)
         assert r.sim.lid == 0 and r.fan.lid == 0 and r.drv()[-1] == ("lid", "1"), r.drv()
-    # Ventilator Uit alone, or Off on the keypad: the card shows the lid closed as well.
+    # Motor Uit alone, or Off on the keypad: the card shows the lid closed as well.
     r = Rig(sim_kw=dict(on=1, lid=1, off_closes_lid=True), fan_kw=dict(off_closes_lid=True))
     r.fan.lid = 1
     r.run(60)

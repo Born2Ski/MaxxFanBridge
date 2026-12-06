@@ -238,7 +238,7 @@ def test_names_follow_the_switch_pane(app):
     assert item(view, "tile_sleep").property("label") == "Nacht"
     fans["fan1"].svc.gui_write(OUT + "lid/Settings/CustomName", "Dakluik")
     page = load(bus, "MaxxFanBridge_Fan.qml", {"serviceUid": "dbus/com.victronenergy.switch.maxxfan_fan1"})
-    assert [r.property("text") for r in list_rows(page)][3] == "Dakluik"
+    assert [r.property("text") for r in list_rows(page)][0] == "Dakluik"
 
 
 def test_fan_page(app):
@@ -246,8 +246,8 @@ def test_fan_page(app):
     view = load(bus, "MaxxFanBridge_Fan.qml", {"serviceUid": "dbus/com.victronenergy.switch.maxxfan_fan1"})
     rows = list_rows(view)
     assert [(r.property("text"), r.property("secondaryText")) for r in rows] == [
-        ("Ventilator", "Aan"), ("Snelheid", "80"), ("Richting", "Afzuigen"), ("Klep open", "Aan")], \
-        "four rows, no Modus (owner's wish): %r" % [(r.property("text"), r.property("secondaryText")) for r in rows]
+        ("Klep open", "Aan"), ("Motor", "Aan"), ("Richting", "Afzuigen"), ("Snelheid", "80")], \
+        "four rows as on the switch card, no Modus (owner's wish): %r" % [(r.property("text"), r.property("secondaryText")) for r in rows]
     assert plain(rows[2].property("optionModel")) == [{"display": "Inblazen", "value": 0},
                                                       {"display": "Afzuigen", "value": 1}]
     screenshot(view, "fan-keuken")
@@ -255,8 +255,8 @@ def test_fan_page(app):
     # The controls write what a touch on the switch-pane card would; the driver acts on it.
     del sent[:]
     QMetaObject.invokeMethod(rows[2], "pick", Q_ARG_INT(0))
-    QMetaObject.invokeMethod(rows[1], "move", Q_ARG_REAL(60))
-    QMetaObject.invokeMethod(rows[3], "click")
+    QMetaObject.invokeMethod(rows[3], "move", Q_ARG_REAL(60))
+    QMetaObject.invokeMethod(rows[0], "click")
     assert sent == [("fan1", "dir", 0), ("fan1", "speed", 60), ("fan1", "on", 0), ("fan1", "lid", 0)], \
         "Inblazen, 60 %, and closing the lid switches the fan off first: %r" % sent
 
@@ -275,12 +275,12 @@ def test_all_fans_page(app):
         "title": "Alle fans", "uid1": "dbus/com.victronenergy.switch.maxxfan_fan2", "name1": "Bed",
         "uid2": "dbus/com.victronenergy.switch.maxxfan_fan1", "name2": "Keuken"})
     texts = [r.property("text") for r in list_rows(view)]
-    assert texts == ["Bed", "Ventilator", "Snelheid", "Richting", "Klep open",
-                     "Keuken", "Ventilator", "Snelheid", "Richting", "Klep open"], texts
+    assert texts == ["Bed", "Klep open", "Motor", "Richting", "Snelheid",
+                     "Keuken", "Klep open", "Motor", "Richting", "Snelheid"], texts
     rows = list_rows(view)
     del sent[:]
-    QMetaObject.invokeMethod(rows[1], "click")  # Bed's Ventilator
-    QMetaObject.invokeMethod(rows[7], "move", Q_ARG_REAL(40))  # Keuken's Snelheid
+    QMetaObject.invokeMethod(rows[2], "click")  # Bed's Motor
+    QMetaObject.invokeMethod(rows[9], "move", Q_ARG_REAL(40))  # Keuken's Snelheid
     assert sent == [("fan2", "on", 1), ("fan1", "speed", 40)], sent
     view.resize(800, 720)
     screenshot(view, "all-fans")

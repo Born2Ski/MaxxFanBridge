@@ -29,20 +29,25 @@ Open the switch pane with the switch icon in the top bar of the touchscreen.
 
 ```
 ┌──────────────── Keuken ────────────────────┐  ┌────────────────── Bed ─────────────────────┐
-│ Ventilator                         [ Aan ] │  │ Ventilator                         [ Uit ] │
-│ Snelheid         ───────●────────    60 %  │  │ Snelheid         ──●─────────────    20 %  │
-│ Richting                    [ Afzuigen ▾ ] │  │ Richting                    [ Inblazen ▾ ] │
 │ Klep open                          [ Aan ] │  │ Klep open                          [ Uit ] │
+│ Motor                              [ Aan ] │  │ Motor                              [ Uit ] │
+│ Richting                    [ Afzuigen ▾ ] │  │ Richting                    [ Inblazen ▾ ] │
+│ Snelheid         ───────●────────    60 %  │  │ Snelheid         ──●─────────────    20 %  │
 └────────────────────────────────────────────┘  └────────────────────────────────────────────┘
 ```
 
 | Control (nl / en) | Output key | gui-v2 type | D-Bus value |
 |---|---|---|---|
-| Ventilator / Fan | `fan` | 1 toggle | `State` 0 / 1 |
-| Snelheid / Speed | `speed` | 7 basic slider, 10–100 step 10, unit % | `Dimming` |
-| Richting / Direction: Inblazen, Afzuigen | `direction` | 6 dropdown | `Dimming` 0 intake / 1 exhaust |
 | Klep open / Lid | `lid` | 1 toggle (Aan = open) | `State` 0 / 1 |
+| Motor / Fan | `fan` | 1 toggle | `State` 0 / 1 |
+| Richting / Direction: Inblazen, Afzuigen | `direction` | 6 dropdown | `Dimming` 0 intake / 1 exhaust |
+| Snelheid / Speed | `speed` | 7 basic slider, 10–100 step 10, unit % | `Dimming` |
 | Modus / Mode: Handmatig, Automatisch | `mode` | 6 dropdown, **hidden** | `Dimming` 0 / 1 |
+
+gui-v2 puts the rows of a card in alphabetical order of their names; there is no other way to
+order them. The on/off row is called **Motor** so that it comes second, after Klep open (owner's
+choice; in English the order is Direction, Fan, Lid, Speed). A row renamed in the switch pane's
+edit mode moves to where its new name sorts.
 
 Modus is hidden on the cards, so each fan card has four rows (owner's choice). It still exists:
 presets can use `auto`, the fan's own Auto (keypad, remote) is still followed, and the switch
@@ -59,7 +64,7 @@ How the cards behave:
 - **Not confirmed**: on/off and speed are sent once more after 10 s (direction, lid and mode
   are, or may be, toggles and are never repeated). After 20 s the card shows the controller's
   last report again.
-- **Keypad or remote used**: Ventilator and Snelheid (and Modus, if shown) follow within a
+- **Keypad or remote used**: Motor and Snelheid (and Modus, if shown) follow within a
   second, because the controller reports them. Richting is the controller's guess. Klep stays
   as the driver believes it; on the very first start (no `state-*.json` yet) that is "closed".
 - **Klep dicht switches the fan off.** Closing the lid first sends "fan off", then closes it,
@@ -73,7 +78,7 @@ How the cards behave:
   and its lid closed; a touch within the first seconds cancels that.
 - **Klep the wrong way round**: press Open/Close on the ceiling keypad or the remote once, so
   the fan matches the card. Tapping the card does not help: it sends a toggle.
-- Touching Ventilator, Snelheid, Richting or Klep while the fan is in Automatisch switches it to
+- Touching Motor, Snelheid, Richting or Klep while the fan is in Automatisch switches it to
   Handmatig first.
 - **Disconnected** (greyed out, touches refused) when the controller has sent nothing for
   150 s, or when the driver loses the broker. The fans keep working from their keypads and
@@ -149,8 +154,8 @@ switch pane. The package installs one, **Alle fans**, as a single card for both 
   does. The icon that is on is lit, and the card's large text names it.
 - **Aangepast** is lit when no preset is on (a fan was changed by hand, keypad or remote).
   Tapping it opens both fans on one page.
-- **Bed ›** and **Keuken ›** open that fan's page, with Ventilator, Snelheid, Richting and Klep
-  open, which behave exactly as on the fan's own card. Modus is not there either; the fan's row
+- **Bed ›** and **Keuken ›** open that fan's page, with Klep open, Motor, Richting and Snelheid
+  in that order, which behave exactly as on the fan's own card. Modus is not there either; the fan's row
   on the card still says *Automatisch* when the keypad or remote put the fan in Auto.
 - The preset icons are greyed out while no fan is connected: the driver would refuse them.
 - All texts come from the driver: the names in `config.ini`, and whatever was renamed in the

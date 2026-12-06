@@ -310,7 +310,7 @@ Stop `mosquitto_sub` with Ctrl-C.
 On the touchscreen, Keuken card:
 
 1. **Klep open → Aan**: the lid opens, the fan stays off.
-2. **Ventilator → Aan**, **Snelheid** to 70 %: the fan runs at 70 %. Each touch shows at once,
+2. **Motor → Aan**, **Snelheid** to 70 %: the fan runs at 70 %. Each touch shows at once,
    and the fan follows within a few seconds.
 3. **Richting**: pick the other one; the airflow reverses.
 4. **Klep open → Uit**: the fan switches off first, then the lid closes. It must close once and
@@ -388,7 +388,7 @@ That's it: the setup is done.
   keypad and the remote, and presets can use it; the switch pane's edit mode shows Modus again.
 - **Touching anything while the fan is in Automatisch** (from the keypad) switches it to
   Handmatig first.
-- **Ceiling keypad and remote** keep working. Ventilator and Snelheid on the card follow
+- **Ceiling keypad and remote** keep working. Motor and Snelheid on the card follow
   them. Richting and Klep don't, because the controller can't sense them. When one of those two is
   wrong on the card, press **In/Out** or **Open/Close** on the ceiling keypad once, so the fan
   matches the card again. Tapping the card doesn't help, because it sends a toggle. If Richting is

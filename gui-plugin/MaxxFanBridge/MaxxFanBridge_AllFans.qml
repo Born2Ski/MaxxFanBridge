@@ -51,9 +51,26 @@ PluginPage {
 		}
 
 		PluginListSwitch {
+			text: names1.lid.text
+			preferredVisible: root.uid1.length > 0
+			dataItem.uid: root.uid1 + "/SwitchableOutput/lid/State"
+			interactive: connected1.value
+			writeAccessLevel: PluginAccessLevel.User
+		}
+
+		PluginListSwitch {
 			text: names1.fan.text
 			preferredVisible: root.uid1.length > 0
 			dataItem.uid: root.uid1 + "/SwitchableOutput/fan/State"
+			interactive: connected1.value
+			writeAccessLevel: PluginAccessLevel.User
+		}
+
+		PluginListRadioButtonGroup {
+			text: names1.direction.text
+			preferredVisible: root.uid1.length > 0
+			dataItem.uid: root.uid1 + "/SwitchableOutput/direction/Dimming"
+			optionModel: names1.directionOptions.model
 			interactive: connected1.value
 			writeAccessLevel: PluginAccessLevel.User
 		}
@@ -69,43 +86,23 @@ PluginPage {
 			writeAccessLevel: PluginAccessLevel.User
 		}
 
-		PluginListRadioButtonGroup {
-			text: names1.direction.text
-			preferredVisible: root.uid1.length > 0
-			dataItem.uid: root.uid1 + "/SwitchableOutput/direction/Dimming"
-			optionModel: names1.directionOptions.model
-			interactive: connected1.value
-			writeAccessLevel: PluginAccessLevel.User
-		}
-
-		PluginListSwitch {
-			text: names1.lid.text
-			preferredVisible: root.uid1.length > 0
-			dataItem.uid: root.uid1 + "/SwitchableOutput/lid/State"
-			interactive: connected1.value
-			writeAccessLevel: PluginAccessLevel.User
-		}
-
 		PluginSettingsListHeader {
 			text: root.name2
 			preferredVisible: root.uid2.length > 0
 		}
 
 		PluginListSwitch {
-			text: names2.fan.text
+			text: names2.lid.text
 			preferredVisible: root.uid2.length > 0
-			dataItem.uid: root.uid2 + "/SwitchableOutput/fan/State"
+			dataItem.uid: root.uid2 + "/SwitchableOutput/lid/State"
 			interactive: connected2.value
 			writeAccessLevel: PluginAccessLevel.User
 		}
 
-		PluginListSlider {
-			text: names2.speed.text
+		PluginListSwitch {
+			text: names2.fan.text
 			preferredVisible: root.uid2.length > 0
-			dataItem.uid: root.uid2 + "/SwitchableOutput/speed/Dimming"
-			from: 10
-			to: 100
-			stepSize: 10
+			dataItem.uid: root.uid2 + "/SwitchableOutput/fan/State"
 			interactive: connected2.value
 			writeAccessLevel: PluginAccessLevel.User
 		}
@@ -119,10 +116,13 @@ PluginPage {
 			writeAccessLevel: PluginAccessLevel.User
 		}
 
-		PluginListSwitch {
-			text: names2.lid.text
+		PluginListSlider {
+			text: names2.speed.text
 			preferredVisible: root.uid2.length > 0
-			dataItem.uid: root.uid2 + "/SwitchableOutput/lid/State"
+			dataItem.uid: root.uid2 + "/SwitchableOutput/speed/Dimming"
+			from: 10
+			to: 100
+			stepSize: 10
 			interactive: connected2.value
 			writeAccessLevel: PluginAccessLevel.User
 		}

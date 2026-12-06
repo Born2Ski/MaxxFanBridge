@@ -126,8 +126,8 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
 - **gui-v2 plugin card** (`gui-plugin/MaxxFanBridge/`, v2.1; owner's v2 wish): one switch-pane card
   (`--card ... 2`, needs gui-v2 >= 1.4.6) with preset icon tiles (lit = preset `State` 1; Aangepast
   lit when none, tap opens `MaxxFanBridge_AllFans.qml` via a hidden `PluginListNavigation.click()`)
-  and a row per fan opening `MaxxFanBridge_Fan.qml` (both pages: four controls per fan, no Modus;
-  the card row still says Automatisch). It finds the driver's services with `PluginDeviceModel` +
+  and a row per fan opening `MaxxFanBridge_Fan.qml` (both pages: four controls per fan in the switch
+  cards' order, no Modus; the card row still says Automatisch). It finds the driver's services with `PluginDeviceModel` +
   requiredPaths: `/MaxxFan/Fan` on fans, `/MaxxFan/PresetKeys` (order) and
   `/MaxxFan/CustomText` on presets; all text comes from D-Bus (Name, Settings/CustomName, Labels).
   Only `Victron.GuiPlugins` types (rules in gui-v2 `.github/gui-plugins.md`); inline components
@@ -148,6 +148,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   nothing else. The presets card is "Alle fans" so it comes first (owner's wish; test_presets
   checks). A card's title is its outputs' `Settings/Group`, persisted in localsettings when the
   card first appears, so a later `name =` change in config.ini does not rename an existing card.
+- Row order inside a card: alphabetical by shown name (`IOChannelGroup::sortChannels`, seen on the
+  Pi), nothing else. So the Dutch on/off row is "Motor": Klep open, Motor, Richting, Snelheid
+  (owner's wish: on/off second; test_driver checks). The plugin pages list them in that order too.
 - Card texts: `TEXTS[language]` (`en`, `nl`) and `outputs_in()`; `[gui] language` picks one, default
   `en`. Every language must have every key (test_driver checks). Preset words in `config.ini`
   (`exhaust`, `off`…) and preset keys stay English; only `name =` lines are shown.

@@ -388,6 +388,8 @@ def main():
         run_p("Dutch card ignores reports", "on_state", reports_by_entry,
               lambda: td.check_dutch_cards(tp.d), owner=tp.d.Fan),
         run_p("Modus shown by default", "HIDDEN", (), lambda: td.check_plugin_card_support(tp.d)),
+        run_p("on/off last on the card", "TEXTS", lambda orig: dict(orig, nl=dict(orig["nl"], fan="Ventilator")),
+              lambda: td.check_dutch_cards(tp.d)),
     ]
     card, page = "MaxxFanBridge_Card.qml", "MaxxFanBridge_Fan.qml"
     results += [

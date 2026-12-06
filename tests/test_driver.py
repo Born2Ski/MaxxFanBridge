@@ -298,7 +298,10 @@ def check_dutch_cards(d):
     svc, out = fan.svc, "/SwitchableOutput/"
     assert svc["/CustomName"] == "Keuken" and svc[out + "fan/Settings/Group"] == "Keuken"
     names = {k: svc[out + k + "/Name"] for k in d.VANTURTLE_KEYS}
-    assert names == {"fan": "Ventilator", "speed": "Snelheid", "direction": "Richting",
+    # gui-v2 sorts a card's rows by name (IOChannelGroup::sortChannels); on/off second (owner's wish).
+    rows = sorted((k for k in d.VANTURTLE_KEYS if k not in d.HIDDEN), key=lambda k: names[k].casefold())
+    assert rows == ["lid", "fan", "direction", "speed"], [names[k] for k in rows]
+    assert names == {"fan": "Motor", "speed": "Snelheid", "direction": "Richting",
                      "lid": "Klep open", "mode": "Modus"}, names
     assert svc[out + "direction/Settings/Labels"] == ["Inblazen", "Afzuigen"]
     assert svc[out + "mode/Settings/Labels"] == ["Handmatig", "Automatisch"]

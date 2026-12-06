@@ -95,7 +95,8 @@ TEXTS = {
            "setpoint": "Auto setpoint", "direction_labels": ["Intake", "Exhaust"],
            "mode_labels": ["Manual", "Auto"], "save": "Save as", "presets": "Fan presets",
            "custom": "Custom"},
-    "nl": {"fan": "Ventilator", "speed": "Snelheid", "direction": "Richting", "lid": "Klep open",
+    # gui-v2 sorts a card's rows by name; Motor puts on/off second, after Klep open (owner's wish).
+    "nl": {"fan": "Motor", "speed": "Snelheid", "direction": "Richting", "lid": "Klep open",
            "mode": "Modus", "setpoint": "Thermostaat", "direction_labels": ["Inblazen", "Afzuigen"],
            "mode_labels": ["Handmatig", "Automatisch"], "save": "Opslaan als", "presets": "Alle fans",
            "custom": "Aangepast"},

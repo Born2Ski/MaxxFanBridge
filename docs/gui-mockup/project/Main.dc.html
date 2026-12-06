@@ -64,16 +64,17 @@ button{font-family:inherit}
         </div>
 
         <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E">
-          <span style="font-size: 15px">Ventilator</span>
-          <button type="button" onClick="{{ fan.toggleOn }}" aria-label="Ventilator" aria-pressed="{{ fan.onPressed }}" style="width: 76px; height: 44px; border-radius: 22px; border: none; padding: 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: {{ fan.onJustify }}; background: {{ fan.onBg }}; cursor: pointer">
+          <span style="font-size: 15px">Klep open</span>
+          <button type="button" onClick="{{ fan.toggleLid }}" aria-label="Klep open" aria-pressed="{{ fan.lidPressed }}" style="width: 76px; height: 44px; border-radius: 22px; border: none; padding: 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: {{ fan.lidJustify }}; background: {{ fan.lidBg }}; cursor: pointer">
             <span style="width: 36px; height: 36px; border-radius: 18px; background: #FFFFFF; display: block"></span>
           </button>
         </div>
 
-        <div style="height: 60px; display: flex; align-items: center; gap: 10px; border-top: 1px solid #2C2C2E">
-          <label for="{{ fan.speedId }}" style="font-size: 15px; width: 64px; flex-shrink: 0">Snelheid</label>
-          <input id="{{ fan.speedId }}" type="range" min="10" max="100" step="10" value="{{ fan.speed }}" onChange="{{ fan.setSpeed }}" style="flex-grow: 1; min-width: 0; height: 44px; margin: 0; accent-color: {{ accent }}; cursor: pointer">
-          <span style="font-size: 15px; width: 46px; text-align: right; color: #D8D8D8">{{ fan.speedText }}</span>
+        <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E">
+          <span style="font-size: 15px">Motor</span>
+          <button type="button" onClick="{{ fan.toggleOn }}" aria-label="Motor" aria-pressed="{{ fan.onPressed }}" style="width: 76px; height: 44px; border-radius: 22px; border: none; padding: 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: {{ fan.onJustify }}; background: {{ fan.onBg }}; cursor: pointer">
+            <span style="width: 36px; height: 36px; border-radius: 18px; background: #FFFFFF; display: block"></span>
+          </button>
         </div>
 
         <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E; position: relative">
@@ -91,11 +92,10 @@ button{font-family:inherit}
           </sc-if>
         </div>
 
-        <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E">
-          <span style="font-size: 15px">Klep open</span>
-          <button type="button" onClick="{{ fan.toggleLid }}" aria-label="Klep open" aria-pressed="{{ fan.lidPressed }}" style="width: 76px; height: 44px; border-radius: 22px; border: none; padding: 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: {{ fan.lidJustify }}; background: {{ fan.lidBg }}; cursor: pointer">
-            <span style="width: 36px; height: 36px; border-radius: 18px; background: #FFFFFF; display: block"></span>
-          </button>
+        <div style="height: 60px; display: flex; align-items: center; gap: 10px; border-top: 1px solid #2C2C2E">
+          <label for="{{ fan.speedId }}" style="font-size: 15px; width: 64px; flex-shrink: 0">Snelheid</label>
+          <input id="{{ fan.speedId }}" type="range" min="10" max="100" step="10" value="{{ fan.speed }}" onChange="{{ fan.setSpeed }}" style="flex-grow: 1; min-width: 0; height: 44px; margin: 0; accent-color: {{ accent }}; cursor: pointer">
+          <span style="font-size: 15px; width: 46px; text-align: right; color: #D8D8D8">{{ fan.speedText }}</span>
         </div>
 
       </div>

@@ -38,7 +38,7 @@
     "about": {
       "fill": "blue",
       "size": 24,
-      "text": "An approximation of the gui-v2 switch pane at the official display's 800×480, not a pixel copy of Victron's screen, with the card texts in Dutch ([gui] language = nl). The cards are what dbus-maxxfan-bridge creates for the VanTurtle Smart Controllers: Alle fans (presets), and one card per fan, Keuken and Bed, with five rows and no setpoint. Aan/Uit, menus and the pane title come from gui-v2 in the Venus OS language. gui-v2 sorts the cards alphabetically by title, so on the device the order is Alle fans, Bed, Keuken.",
+      "text": "An approximation of the gui-v2 switch pane at the official display's 800×480, not a pixel copy of Victron's screen, with the card texts in Dutch ([gui] language = nl). The cards are what dbus-maxxfan-bridge creates for the VanTurtle Smart Controllers: Alle fans (presets), and one card per fan, Keuken and Bed, with five rows and no setpoint. Aan/Uit, menus and the pane title come from gui-v2 in the Venus OS language. gui-v2 sorts the cards alphabetically by title, so on the device the order is Alle fans, Bed, Keuken; and the rows of a card by name, so the on/off row is called Motor to come second, after Klep open.",
       "w": 520,
       "x": 0,
       "y": 560
@@ -62,7 +62,7 @@
     "trust": {
       "fill": "teal",
       "size": 24,
-      "text": "What the card can trust: Ventilator and Snelheid are reported by the controller in each fan, so they follow the ceiling keypad and the remote too. Richting is the controller's guess. Klep open is the driver's belief: if it shows the wrong way, press Open/Close on the ceiling keypad once. A card greys out as Niet verbonden when its controller has been silent for 150 s (WiFi down, fan fuse pulled).",
+      "text": "What the card can trust: Motor and Snelheid are reported by the controller in each fan, so they follow the ceiling keypad and the remote too. Richting is the controller's guess. Klep open is the driver's belief: if it shows the wrong way, press Open/Close on the ceiling keypad once. A card greys out as Niet verbonden when its controller has been silent for 150 s (WiFi down, fan fuse pulled).",
       "w": 480,
       "x": 1200,
       "y": 560

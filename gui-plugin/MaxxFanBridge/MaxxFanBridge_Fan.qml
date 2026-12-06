@@ -42,18 +42,15 @@ PluginPage {
 
 	PluginItemListView {
 		PluginListSwitch {
-			text: fanName.text
-			dataItem.uid: root.out("fan", "State")
+			text: lidName.text
+			dataItem.uid: root.out("lid", "State")
 			interactive: root.connected
 			writeAccessLevel: PluginAccessLevel.User
 		}
 
-		PluginListSlider {
-			text: speedName.text
-			dataItem.uid: root.out("speed", "Dimming")
-			from: 10
-			to: 100
-			stepSize: 10
+		PluginListSwitch {
+			text: fanName.text
+			dataItem.uid: root.out("fan", "State")
 			interactive: root.connected
 			writeAccessLevel: PluginAccessLevel.User
 		}
@@ -66,9 +63,12 @@ PluginPage {
 			writeAccessLevel: PluginAccessLevel.User
 		}
 
-		PluginListSwitch {
-			text: lidName.text
-			dataItem.uid: root.out("lid", "State")
+		PluginListSlider {
+			text: speedName.text
+			dataItem.uid: root.out("speed", "Dimming")
+			from: 10
+			to: 100
+			stepSize: 10
 			interactive: root.connected
 			writeAccessLevel: PluginAccessLevel.User
 		}
