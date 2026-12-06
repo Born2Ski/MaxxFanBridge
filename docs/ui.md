@@ -119,6 +119,11 @@ These are starting points; change them in `config.ini`, or on the screen with *O
 - A preset goes **dark again** when someone touches a control of one of its fans, or when, a
   minute after the tap, its fans no longer show its values (keypad, remote, thermostat).
   Tapping a lit preset only darkens it; tap it again to re-apply.
+- With none lit, a preset **lights by itself** within 5 seconds when the fans show its values,
+  however they got there: both fans off with their lids closed lights **Rijden** (also after a
+  Pi start). Nothing is sent. It goes dark as soon as the fans change. A disconnected fan
+  shows nothing for sure, so its presets stay dark. A lit preset you tap off lights again if
+  the fans still show it.
 - **Opslaan als** stores what the fan cards show now into the chosen preset, and lights it. The
   menu then goes back to "—". Saved presets live in `presets.json` and win over `config.ini`.
   It has a card of its own, **Opslaan**, which sorts after the fan cards, so it is out of the

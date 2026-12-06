@@ -229,6 +229,44 @@ def test_drift_darkens_after_a_minute():
     assert lit(presets) == ["standard"], "still matching: stays lit"
 
 
+def test_lit_when_the_fans_show_it():
+    """Owner's wish: both fans off with their lids closed is Rijden, however they got there
+    (keypad, the fan cards, a Pi start); the same for every preset. Only when none is lit, the
+    first match in config order, and only with every fan it names connected."""
+    fans, sent = make_fans()
+    clock = Clock()
+    presets = d.Presets(d.read_presets(shipped_config(), list(fans)), fans, None, 62, clock=clock)
+    show(fans["fan1"], fan=0, lid=0, mode=0)
+    show(fans["fan2"], fan=1, speed=40, direction=0, lid=1, mode=0)
+    presets.tick()
+    assert lit(presets) == [], "Bed still running"
+    show(fans["fan2"], fan=0, lid=0)
+    presets.tick()
+    assert lit(presets) == ["drive"] and sent == [], "lit, and nothing sent"
+    # Nobody tapped it, so it darkens as soon as the fans no longer show it.
+    show(fans["fan2"], fan=1, lid=1)
+    presets.tick()
+    assert lit(presets) == []
+    show(fans["fan1"], fan=1, speed=40, direction=1, lid=1)
+    presets.tick()
+    assert lit(presets) == ["standard"], "Standaard ventilatie: Keuken out 40, Bed in 40"
+    # Tapped presets keep their minute to get there; a lit one is not replaced by a match.
+    assert presets.svc.gui_write(OUT + "cooking/State", 1) is True
+    show(fans["fan1"], speed=40)  # as if Keuken had not got there yet
+    presets.tick()
+    assert lit(presets) == ["cooking"]
+    # A fan that is not connected shows nothing for sure: nothing lights.
+    presets.svc.gui_write(OUT + "cooking/State", 0)
+    show(fans["fan1"], speed=40)
+    show(fans["fan2"], speed=40)
+    fans["fan2"].set_online(False)
+    presets.tick()
+    assert lit(presets) == []
+    fans["fan2"].set_online(True)
+    presets.tick()
+    assert lit(presets) == ["standard"]
+
+
 def dutch_presets(stored=None):
     """The shipped presets card in Dutch, with these values already in the Venus OS settings."""
     fans, _sent = make_fans()

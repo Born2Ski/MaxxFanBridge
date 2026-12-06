@@ -122,7 +122,10 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   nothing. Presets therefore refuse `intake/exhaust N closed`.
 - Presets: `[preset <key>]` sections, one line per fan (`exhaust 80`, `off closed`, `auto`, `keep`…,
   `parse_target`). Applied through `Fan.command`, which behaves like a GUI touch. *Save as* writes
-  only that preset to `presets.json`, which overrides `config.ini`. It is on a card of its own
+  only that preset to `presets.json`, which overrides `config.ini`. Lit = tapped or saved
+  (`_light`), or, with none lit, the first preset every named, online fan shows
+  (`shown_preset` in `tick`, owner's wish: off and closed is Rijden); a tapped one has
+  `PRESET_SETTLE_S` before drift darkens it, a shown one none. It is on a card of its own
   (`TEXTS save_card`, "Opslaan", via `switch_service(cards=…)`; owner's wish), and `moved_card`
   moves it there once on installs that stored it on the presets card (v2.7 and older).
 - **gui-v2 plugin card** (`gui-plugin/MaxxFanBridge/`, v2.1; owner's v2 wish): one switch-pane card

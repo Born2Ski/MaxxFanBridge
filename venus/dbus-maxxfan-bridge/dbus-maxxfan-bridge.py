@@ -537,22 +537,44 @@ class Presets:
             self._light(None)
 
     def tick(self):
-        """Darken a lit preset whose fans have drifted away from it."""
+        """Darken a lit preset whose fans have drifted away from it. With none lit, light the
+        first preset the fans show, however they got there (owner's wish: both fans off with
+        their lids closed is Rijden, also after the keypad, the fan cards or a Pi start)."""
         if self.active and self.clock() - self.applied_at >= PRESET_SETTLE_S:
             for fan_id, target in self.targets[self.active].items():
                 fan = self.fans.get(fan_id)
                 if target is None or fan is None or not fan.online:
                     continue
-                shown = fan.snapshot()
-                if any(shown.get(k) != v for k, v in target.items() if k in fan.keys):
+                if not self._shows(fan, target):
                     log.info("preset %s no longer matches %s", self.active, fan_id)
                     self._light(None)
                     break
+        if not self.active:
+            key = self.shown_preset()
+            if key:
+                log.info("preset %s: the fans show it", key)
+                self._light(key, settled=True)
         return True
 
-    def _light(self, key):
+    def shown_preset(self):
+        """The first preset (config order) that every fan it names shows now, or None. A fan
+        that is not connected shows nothing for sure, so its presets stay dark."""
+        for key in self.order:
+            named = [(self.fans.get(fan_id), t) for fan_id, t in self.targets[key].items() if t is not None]
+            if named and all(fan is not None and fan.online and self._shows(fan, t) for fan, t in named):
+                return key
+        return None
+
+    @staticmethod
+    def _shows(fan, target):
+        shown = fan.snapshot()
+        return all(shown.get(k) == v for k, v in target.items() if k in fan.keys)
+
+    def _light(self, key, settled=False):
+        """settled: lit because the fans already show it, so it darkens as soon as they
+        drift (no time for them to get there)."""
         self.active = key
-        self.applied_at = self.clock() if key else None
+        self.applied_at = (self.clock() - (PRESET_SETTLE_S if settled else 0)) if key else None
         for k in self.order:
             on = 1 if k == key else 0
             self.svc["/SwitchableOutput/%s/State" % k] = on

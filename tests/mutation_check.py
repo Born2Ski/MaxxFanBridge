@@ -64,6 +64,17 @@ import test_vtboard as tb  # noqa: E402
 import test_driver as td  # noqa: E402
 
 
+def shown_ignoring_online(orig):
+    """Presets.shown_preset without the online check: a fan nobody hears from counts as showing."""
+    def shown_preset(self):
+        for key in self.order:
+            named = [(self.fans.get(f), t) for f, t in self.targets[key].items() if t is not None]
+            if named and all(fan is not None and self._shows(fan, t) for fan, t in named):
+                return key
+        return None
+    return shown_preset
+
+
 def reports_by_entry(orig):
     """v2.1's bug: a report's English entry looked up among the card's translated entries."""
     def on_state(self, mqtt_key, payload):
@@ -376,6 +387,13 @@ def main():
               tp.test_auto_and_offline),
         run_p("presets: touch does not darken", "_touched", lambda orig: (lambda self, fan_id: None),
               tp.test_card_and_apply, owner=tp.d.Presets),
+        run_p("presets: fans showing one never light it", "shown_preset", lambda orig: (lambda self: None),
+              tp.test_lit_when_the_fans_show_it, owner=tp.d.Presets),
+        run_p("presets: offline fan counts as showing", "shown_preset", shown_ignoring_online,
+              tp.test_lit_when_the_fans_show_it, owner=tp.d.Presets),
+        run_p("presets: shown one waits a minute to darken", "_light",
+              lambda orig: (lambda self, key, settled=False: orig(self, key)),
+              tp.test_lit_when_the_fans_show_it, owner=tp.d.Presets),
         run_p("closing the lid leaves the fan on", "_stop_before_closing", lambda orig: (lambda self: None),
               tp.test_closing_the_lid_stops_the_fan, owner=tp.d.Fan),
         run_p("forget: other devices' settings too", "ours", lambda orig: (lambda items: sorted(map(str, items))),

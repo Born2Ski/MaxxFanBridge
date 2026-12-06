@@ -397,7 +397,8 @@ That's it: the setup is done.
   fan without power. The fan works from its keypad and remote meanwhile, and the card comes back
   by itself.
 - **Alle fans**: one tap sets both fans, and the lit preset shows what is active. It goes dark when
-  someone changes a fan afterwards. **Opslaan als**, on its own card *Opslaan* after the fan
+  someone changes a fan afterwards, and lights by itself when the fans are as a preset sets
+  them (both off with the lids closed: Rijden). **Opslaan als**, on its own card *Opslaan* after the fan
   cards, stores what the fan cards show now into a preset.
 - **Names, order, hiding a control**: the switch pane's edit mode. Preset contents: *Opslaan als*,
   or the `[preset …]` sections in `config.ini`. More in [`docs/ui.md`](docs/ui.md).
