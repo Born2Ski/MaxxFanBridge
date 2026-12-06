@@ -115,9 +115,9 @@ are chosen to sort in the order the owner wants:
 | Preset | Keuken (fan1) | Bed (fan2) | Idea |
 |---|---|---|---|
 | Rijden | off, lid closed | off, lid closed | Closed up for the road |
-| Standaard ventilatie | exhaust 40 %, lid open | intake 40 %, lid open | Everyday through-flow |
+| Standaard ventilatie | exhaust 20 %, lid open | off, lid open | Saved on the Pi with *Opslaan als* |
 | Ventilatie koken | exhaust 80 %, lid open | intake 30 %, lid open | Steam out over the stove, fresh air in at the other end |
-| Ventilatie slapen | exhaust 20 %, lid open | off, lid open | Quiet, slow air change; no motor over the bed |
+| Ventilatie slapen | off, lid open | exhaust 10 %, lid open | Saved on the Pi with *Opslaan als* |
 
 These are starting points; change them in `config.ini`, or on the screen with *Opslaan als*.
 

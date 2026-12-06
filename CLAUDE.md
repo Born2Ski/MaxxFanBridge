@@ -168,6 +168,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
 - Card texts: `TEXTS[language]` (`en`, `nl`) and `outputs_in()`; `[gui] language` picks one, default
   `en`. Every language must have every key (test_driver checks). Preset words in `config.ini`
   (`exhaust`, `off`…) and preset keys stay English; only `name =` lines are shown.
+- `config.default.ini` is the van's backup (owner's wish): keep it equal to the Pi's
+  `config.ini` plus `presets.json` (saved presets), so a fresh install from GitHub comes back the
+  same (`venus/README.md`, "Backup"). Comments may differ.
 - `config.ini` sections `mqtt`, `presets`, `gui` and `preset …` are not fans. `main()` and
   `test_presets.test_shipped_config` filter them; keep them in sync. The shipped file is
   `config.default.ini`; tests read that.

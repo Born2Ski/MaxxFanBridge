@@ -195,9 +195,10 @@ downloaded package. Over SSH: `/data/MaxxFanBridge/setup uninstall`.
 - `config.ini`, the presets saved with *Opslaan als* and the lid memory are deleted from
   `/data/setupOptions/MaxxFanBridge`.
 
-After a reinstall you get the default names (Alle fans, Bed, Keuken) and presets, and the
-bench-check values have to go into `config.ini` again (`SETUP.md`, steps 12 and 13). To keep
-your settings, copy `config.ini` to the laptop first, and back after the reinstall (then
+After a reinstall `config.ini` is made again from the defaults on GitHub, which are this van's
+settings (see "Backup" below), so both fans and the presets come back as they were. Only what
+was changed on the Pi and not copied to GitHub is lost. To be sure, copy `config.ini` (and
+`presets.json`, if there is one) to the laptop first, and back after the reinstall (then
 `svc -t /service/dbus-maxxfan-bridge`):
 
 ```sh
@@ -207,3 +208,24 @@ scp root@<pi-address>:/data/setupOptions/MaxxFanBridge/config.ini .
 Only a real removal does this. Updates, the reinstall after a Venus OS update and an install
 that fails leave everything as it is. A paho copied into the settings folder stays. After a
 removal, PackageManager doesn't reinstall the package by itself.
+
+## Backup
+
+`venus/dbus-maxxfan-bridge/config.default.ini` on GitHub is this van's backup: it holds what the
+Pi uses (both fans' bench-check values, the presets including those saved with *Opslaan als*;
+copied from the Pi on 2026-12-06). A fresh install, or a reinstall after **Remove**, therefore
+starts with exactly these settings. The cards' titles and order follow from them too; nothing
+else on the Pi was changed by hand.
+
+Whenever `config.ini` changes on the Pi, or a preset is saved with *Opslaan als* (it goes into
+`presets.json`), copy that change into `config.default.ini` and push it, so the backup stays
+current. To see what differs:
+
+```sh
+scp root@<pi-address>:/data/setupOptions/MaxxFanBridge/config.ini .
+scp root@<pi-address>:/data/setupOptions/MaxxFanBridge/presets.json .
+diff venus/dbus-maxxfan-bridge/config.default.ini config.ini
+```
+
+The controllers' own settings (WiFi, MQTT topics) live in the controllers, not on the Pi;
+`SETUP.md` step 11 lists them.

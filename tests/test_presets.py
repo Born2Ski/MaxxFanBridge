@@ -81,7 +81,8 @@ def test_shipped_config():
     assert labels == sorted(labels, key=str.casefold), labels
     t = {k: targets for k, _l, targets in presets}
     assert t["cooking"]["fan1"]["direction"] == 1 and t["cooking"]["fan1"]["speed"] == 80
-    assert t["sleep"]["fan2"] == {"mode": 0, "fan": 0, "lid": 1}
+    assert t["sleep"]["fan1"] == {"mode": 0, "fan": 0, "lid": 1}, "saved on the Pi: off open"
+    assert t["sleep"]["fan2"] == {"mode": 0, "fan": 1, "direction": 1, "speed": 10, "lid": 1}
     assert t["drive"]["fan1"] == t["drive"]["fan2"] == {"mode": 0, "fan": 0, "lid": 0}
     # Fans the driver skips are not presets, and the presets section is not a fan.
     cfg = shipped_config()
@@ -218,7 +219,7 @@ def test_drift_darkens_after_a_minute():
     presets = d.Presets(d.read_presets(shipped_config(), list(fans)), fans, None, 62, clock=clock)
     presets.svc.gui_write(OUT + "standard/State", 1)
     clock.t += 30
-    show(fans["fan2"], speed=90)  # someone used the keypad
+    show(fans["fan2"], fan=1, speed=90)  # someone used the keypad
     presets.tick()
     assert lit(presets) == ["standard"], "fans may still be getting there"
     clock.t += 31
@@ -248,9 +249,10 @@ def test_lit_when_the_fans_show_it():
     show(fans["fan2"], fan=1, lid=1)
     presets.tick()
     assert lit(presets) == []
-    show(fans["fan1"], fan=1, speed=40, direction=1, lid=1)
+    show(fans["fan1"], fan=1, speed=20, direction=1, lid=1)
+    show(fans["fan2"], fan=0)
     presets.tick()
-    assert lit(presets) == ["standard"], "Standaard ventilatie: Keuken out 40, Bed in 40"
+    assert lit(presets) == ["standard"], "Standaard ventilatie: Keuken out 20, Bed off, both lids open"
     # Tapped presets keep their minute to get there; a lit one is not replaced by a match.
     assert presets.svc.gui_write(OUT + "cooking/State", 1) is True
     show(fans["fan1"], speed=40)  # as if Keuken had not got there yet
@@ -258,8 +260,8 @@ def test_lit_when_the_fans_show_it():
     assert lit(presets) == ["cooking"]
     # A fan that is not connected shows nothing for sure: nothing lights.
     presets.svc.gui_write(OUT + "cooking/State", 0)
-    show(fans["fan1"], speed=40)
-    show(fans["fan2"], speed=40)
+    show(fans["fan1"], speed=20)
+    show(fans["fan2"], fan=0)
     fans["fan2"].set_online(False)
     presets.tick()
     assert lit(presets) == []
@@ -387,7 +389,7 @@ def test_save_as():
     fans["fan2"].set_online(False)
     show(fans["fan1"], fan=1, speed=50, direction=1, lid=1)
     presets.svc.gui_write(OUT + "save/Dimming", 2)  # "Standaard ventilatie"
-    assert presets.texts("standard") == {"fan1": "exhaust 50 open", "fan2": "intake 40 open"}
+    assert presets.texts("standard") == {"fan1": "exhaust 50 open", "fan2": "off open"}
     # A damaged file is ignored, not fatal.
     with open(store, "w") as f:
         f.write("{not json")
