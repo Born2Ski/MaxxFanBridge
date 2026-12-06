@@ -151,9 +151,13 @@ def switch_service(bus, service_name, base, name, instance, outputs, on_write, c
         entries[key + "_show"] = ["%s/%s/ShowUIControl" % (base, key), 0 if key in HIDDEN else 1, 0, 15]
         entries[key + "_type"] = ["%s/%s/Type" % (base, key), otype, 0, 13]
     settings = SettingsDevice(bus, entries, eventCallback=None, timeout=10)
+    group = {key: settings[key + "_group"] for key, *_rest in outputs}
     for key, card in cards.items():  # stored on the main card by v2.7 and older: moved once
-        if moved_card(settings[key + "_group"], name, card) != settings[key + "_group"]:
-            settings[key + "_group"] = card
+        moved = moved_card(group[key], name, card)
+        if moved != group[key]:
+            # Published from here: reading the setting back still gives the old value for a
+            # while (seen on the Pi, v2.8: the card only moved after a restart).
+            settings[key + "_group"] = group[key] = moved
 
     stored = str(settings["instance"]).split(":")
     if len(stored) == 2 and stored[0] == "switch" and stored[1].isdigit():
@@ -191,8 +195,7 @@ def switch_service(bus, service_name, base, name, instance, outputs, on_write, c
         svc.add_path(p + "Settings/ValidTypes", sum(1 << t for t in valid))
         svc.add_path(p + "Settings/CustomName", settings[key + "_name"], writeable=True,
                      onchangecallback=on_write)
-        svc.add_path(p + "Settings/Group", settings[key + "_group"], writeable=True,
-                     onchangecallback=on_write)
+        svc.add_path(p + "Settings/Group", group[key], writeable=True, onchangecallback=on_write)
         svc.add_path(p + "Settings/ShowUIControl", 0 if CARDS_HIDDEN else settings[key + "_show"],
                      writeable=True, onchangecallback=on_write)
         if dim:

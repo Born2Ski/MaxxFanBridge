@@ -165,7 +165,10 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
 ## Tests
 
 `test_driver.load_driver()` installs fake `dbus`, `gi.repository.GLib`, `vedbus`, `settingsdevice`
-and `paho` modules and loads the driver from its path (the filename has dashes). Other tests reuse
+and `paho` modules and loads the driver from its path (the filename has dashes). The fake
+settings return a written value at once; the real `SettingsDevice` on the Pi still returns the
+old one for a while (v2.8 bug: a moved card only showed after a restart), so never read a
+setting back right after writing it (`test_presets.dutch_presets` mimics the delay). Other tests reuse
 it. Backends are tested against simulators: `SimFan` (test_vanturtle) and `Broker` + `SimController`
 (test_vtwifi, which models VanTurtle's documented MQTT behaviour plus what the Pi showed: `silent`,
 `burst`, `off_closes_lid`; direction both as toggle and absolute, and lost messages). Time is a fake

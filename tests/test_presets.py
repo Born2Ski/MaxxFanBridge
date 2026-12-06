@@ -236,9 +236,15 @@ def dutch_presets(stored=None):
     plain = d.SettingsDevice
 
     class Stored(plain):
+        """Like the real SettingsDevice on the Pi: a write reaches the Venus OS settings, but
+        reading it back gives the old value until later."""
         def __init__(self, *args, **kwargs):
             plain.__init__(self, *args, **kwargs)
             self.update(stored or {})
+            self.written = {}
+
+        def __setitem__(self, key, value):
+            self.written[key] = value
 
     d.SettingsDevice = Stored
     try:
@@ -256,11 +262,12 @@ def test_save_menu_has_a_card_of_its_own():
     assert p.svc[OUT + "save/Settings/Group"] == "Opslaan" and p.svc[OUT + "save/Name"] == "Opslaan als"
     assert all(p.svc[OUT + k + "/Settings/Group"] == "Alle fans" for k in p.order)
     p = dutch_presets({"save_group": "Alle fans"})
-    assert p.svc[OUT + "save/Settings/Group"] == "Opslaan" and p.settings["save_group"] == "Opslaan"
+    assert p.svc[OUT + "save/Settings/Group"] == "Opslaan", "moved on the first start, not only after a restart"
+    assert p.settings.written == {"save_group": "Opslaan"}, p.settings.written
     p = dutch_presets({"save_group": "Knoppen"})
-    assert p.svc[OUT + "save/Settings/Group"] == "Knoppen" and p.settings["save_group"] == "Knoppen"
+    assert p.svc[OUT + "save/Settings/Group"] == "Knoppen" and p.settings.written == {}
     assert p.svc.gui_write(OUT + "save/Settings/Group", "Alle fans") is True
-    assert p.settings["save_group"] == "Alle fans", "the edit mode can still put it back"
+    assert p.settings.written == {"save_group": "Alle fans"}, "the edit mode can still put it back"
 
 
 def test_save_as():
