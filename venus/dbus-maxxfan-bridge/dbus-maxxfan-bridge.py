@@ -94,12 +94,13 @@ TEXTS = {
     "en": {"fan": "Fan", "speed": "Speed", "direction": "Direction", "lid": "Lid", "mode": "Mode",
            "setpoint": "Auto setpoint", "direction_labels": ["Intake", "Exhaust"],
            "mode_labels": ["Manual", "Auto"], "save": "Save as", "presets": "Fan presets",
-           "custom": "Custom"},
+           "save_card": "Save", "custom": "Custom"},
     # gui-v2 sorts a card's rows by name; Motor puts on/off second, after Klep open (owner's wish).
     "nl": {"fan": "Motor", "speed": "Snelheid", "direction": "Richting", "lid": "Klep open",
            "mode": "Modus", "setpoint": "Thermostaat", "direction_labels": ["Inblazen", "Afzuigen"],
            "mode_labels": ["Handmatig", "Automatisch"], "save": "Opslaan als", "presets": "Alle fans",
-           "custom": "Aangepast"},
+           # Save as on a card of its own, sorted after the fan cards (owner's wish)
+           "save_card": "Opslaan", "custom": "Aangepast"},
 }
 
 
@@ -127,21 +128,32 @@ class PrivateSystemBus(dbus.bus.BusConnection):
         return dbus.bus.BusConnection.__new__(cls, dbus.bus.BusConnection.TYPE_SYSTEM)
 
 
+def moved_card(stored, old_default, new_default):
+    """An output's card (its Group) after its default card changed: moved if it was still on
+    the old default, left where the user put it otherwise."""
+    return new_default if stored == old_default else stored
+
+
 def switch_service(bus, service_name, base, name, instance, outputs, on_write, connection,
-                   product, serial):
+                   product, serial, cards=None):
     """A com.victronenergy.switch service (not yet registered) with one SwitchableOutput per
     entry of outputs, plus the settings that keep what the user edits in the GUI (names,
-    groups, visibility, control types). Returns (service, settings)."""
+    groups, visibility, control types). An output is on the card called name unless cards
+    ({key: card}) gives it another. Returns (service, settings)."""
+    cards = cards or {}
     entries = {
         "instance": [base + "/ClassAndVrmInstance", "switch:%d" % instance, 0, 0],
         "customname": [base + "/CustomName", name, 0, 0],
     }
     for key, _label, otype, _valid, _mk, _dim, _labels in outputs:
         entries[key + "_name"] = ["%s/%s/CustomName" % (base, key), "", 0, 0]
-        entries[key + "_group"] = ["%s/%s/Group" % (base, key), name, 0, 0]
+        entries[key + "_group"] = ["%s/%s/Group" % (base, key), cards.get(key, name), 0, 0]
         entries[key + "_show"] = ["%s/%s/ShowUIControl" % (base, key), 0 if key in HIDDEN else 1, 0, 15]
         entries[key + "_type"] = ["%s/%s/Type" % (base, key), otype, 0, 13]
     settings = SettingsDevice(bus, entries, eventCallback=None, timeout=10)
+    for key, card in cards.items():  # stored on the main card by v2.7 and older: moved once
+        if moved_card(settings[key + "_group"], name, card) != settings[key + "_group"]:
+            settings[key + "_group"] = card
 
     stored = str(settings["instance"]).split(":")
     if len(stored) == 2 and stored[0] == "switch" and stored[1].isdigit():
@@ -452,7 +464,7 @@ class Presets:
         self.svc, self.settings = switch_service(
             bus, "com.victronenergy.switch.maxxfan_presets", "/Settings/Devices/maxxfan_presets",
             name, instance, self.outputs, self._on_write, "Presets for %s" % ", ".join(fans),
-            "MaxxFan presets", "maxxfan-presets")
+            "MaxxFan presets", "maxxfan-presets", cards={"save": TEXTS[language]["save_card"]})
         self.svc["/Connected"] = 1
         self.svc["/State"] = MODULE_CONNECTED
         # For the gui-v2 plugin card: the presets in config.ini order, and the word it shows

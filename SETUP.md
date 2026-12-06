@@ -105,8 +105,8 @@ The last line makes the Pi look for a new version once a day, whenever it has in
 
 ### ✅ Check 1: the cards are there
 
-- Tap the switch icon in the top bar of the touchscreen. Three cards: **Alle fans**, then
-  **Bed** and **Keuken** (greyed out: no controllers yet, that's expected).
+- Tap the switch icon in the top bar of the touchscreen. Four cards: **Alle fans**, then
+  **Bed** and **Keuken** (greyed out: no controllers yet, that's expected), then **Opslaan**.
 - If not: `svstat /service/dbus-maxxfan-bridge` should say `up`, and
   `tail /var/log/dbus-maxxfan-bridge/current | tai64nlocal` says what is wrong. An install
   refused for "paho-mqtt is missing" has its own row in the troubleshooting table.
@@ -361,8 +361,8 @@ Then check 3 on the **Bed** card.
 2. The Keuken card must move the **Keuken** fan and the Bed card the **Bed** fan. If they're
    swapped, the topics went into the wrong controller: correct them on the controllers' MQTT
    pages.
-3. **Alle fans → Koken**: Keuken blows out at 80 %, Bed blows in at 30 %, both lids open. Then
-   **Rijden**: both fans stop and both lids close.
+3. **Alle fans → Ventilatie koken**: Keuken blows out at 80 %, Bed blows in at 30 %, both lids
+   open. Then **Rijden**: both fans stop and both lids close.
 
 That's it: the setup is done.
 
@@ -397,8 +397,8 @@ That's it: the setup is done.
   fan without power. The fan works from its keypad and remote meanwhile, and the card comes back
   by itself.
 - **Alle fans**: one tap sets both fans, and the lit preset shows what is active. It goes dark when
-  someone changes a fan afterwards. **Opslaan als** stores what the fan cards show now into a
-  preset.
+  someone changes a fan afterwards. **Opslaan als**, on its own card *Opslaan* after the fan
+  cards, stores what the fan cards show now into a preset.
 - **Names, order, hiding a control**: the switch pane's edit mode. Preset contents: *Opslaan als*,
   or the `[preset …]` sections in `config.ini`. More in [`docs/ui.md`](docs/ui.md).
 

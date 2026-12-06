@@ -122,7 +122,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   nothing. Presets therefore refuse `intake/exhaust N closed`.
 - Presets: `[preset <key>]` sections, one line per fan (`exhaust 80`, `off closed`, `auto`, `keep`…,
   `parse_target`). Applied through `Fan.command`, which behaves like a GUI touch. *Save as* writes
-  only that preset to `presets.json`, which overrides `config.ini`.
+  only that preset to `presets.json`, which overrides `config.ini`. It is on a card of its own
+  (`TEXTS save_card`, "Opslaan", via `switch_service(cards=…)`; owner's wish), and `moved_card`
+  moves it there once on installs that stored it on the presets card (v2.7 and older).
 - **gui-v2 plugin card** (`gui-plugin/MaxxFanBridge/`, v2.1; owner's v2 wish): one switch-pane card
   (`--card ... 2`, needs gui-v2 >= 1.4.6) with preset icon tiles (lit = preset `State` 1; Aangepast
   lit when none, tap opens `MaxxFanBridge_AllFans.qml` via a hidden `PluginListNavigation.click()`)
@@ -145,12 +147,14 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   It re-runs itself in `.build/qtvenv` when PySide6 is missing. `mutation_check.py` plants plugin bugs
   in a copy (`MAXXFAN_PLUGIN_DIR`).
 - Card order: gui-v2 sorts switch-pane cards alphabetically by title (`SortedIOChannelGroupModel`),
-  nothing else. The presets card is "Alle fans" so it comes first (owner's wish; test_presets
-  checks). A card's title is its outputs' `Settings/Group`, persisted in localsettings when the
+  nothing else. The presets card is "Alle fans" so it comes first and the save card "Opslaan"
+  after the fan cards (owner's wish; test_presets checks). A card's title is its outputs' `Settings/Group`, persisted in localsettings when the
   card first appears, so a later `name =` change in config.ini does not rename an existing card.
 - Row order inside a card: alphabetical by shown name (`IOChannelGroup::sortChannels`, seen on the
   Pi), nothing else. So the Dutch on/off row is "Motor": Klep open, Motor, Richting, Snelheid
   (owner's wish: on/off second; test_driver checks). The plugin pages list them in that order too.
+  The preset names likewise sort in config order: Rijden, Standaard ventilatie, Ventilatie koken,
+  Ventilatie slapen (test_presets checks); config order is also the menu and plugin tile order.
 - Card texts: `TEXTS[language]` (`en`, `nl`) and `outputs_in()`; `[gui] language` picks one, default
   `en`. Every language must have every key (test_driver checks). Preset words in `config.ini`
   (`exhaust`, `off`…) and preset keys stay English; only `name =` lines are shown.

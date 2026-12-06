@@ -87,26 +87,30 @@ How the cards behave:
 
 ## Presets card: Alle fans
 
-A third card sets both fans with one tap. gui-v2 sorts the cards alphabetically by title, so
+Another card sets both fans with one tap. gui-v2 sorts the cards alphabetically by title, so
 *Alle fans* comes first, left of Bed and Keuken. Its buttons and their contents come from the
-`[preset …]` sections in `config.ini`:
+`[preset …]` sections in `config.ini`. gui-v2 also sorts the rows alphabetically, so the names
+are chosen to sort in the order the owner wants:
 
 ```
 ┌───────── Alle fans ─────────┐
-│ Koken                [ Uit ]│
-│ Slapen               [ Uit ]│
 │ Rijden               [ Aan ]│     ← lit: the fans are as Rijden set them
-│ Standaard            [ Uit ]│
-│ Opslaan als         [ — ▾ ] │
+│ Standaard ventilatie [ Uit ]│
+│ Ventilatie koken     [ Uit ]│
+│ Ventilatie slapen    [ Uit ]│
+└─────────────────────────────┘
+
+┌────────── Opslaan ──────────┐
+│ Opslaan als         [ — ▾ ] │     ← a card of its own, after Bed and Keuken
 └─────────────────────────────┘
 ```
 
 | Preset | Keuken (fan1) | Bed (fan2) | Idea |
 |---|---|---|---|
-| Koken | exhaust 80 %, lid open | intake 30 %, lid open | Steam out over the stove, fresh air in at the other end |
-| Slapen | exhaust 20 %, lid open | off, lid open | Quiet, slow air change; no motor over the bed |
 | Rijden | off, lid closed | off, lid closed | Closed up for the road |
-| Standaard | exhaust 40 %, lid open | intake 40 %, lid open | Everyday through-flow |
+| Standaard ventilatie | exhaust 40 %, lid open | intake 40 %, lid open | Everyday through-flow |
+| Ventilatie koken | exhaust 80 %, lid open | intake 30 %, lid open | Steam out over the stove, fresh air in at the other end |
+| Ventilatie slapen | exhaust 20 %, lid open | off, lid open | Quiet, slow air change; no motor over the bed |
 
 These are starting points; change them in `config.ini`, or on the screen with *Opslaan als*.
 
@@ -117,9 +121,13 @@ These are starting points; change them in `config.ini`, or on the screen with *O
   Tapping a lit preset only darkens it; tap it again to re-apply.
 - **Opslaan als** stores what the fan cards show now into the chosen preset, and lights it. The
   menu then goes back to "—". Saved presets live in `presets.json` and win over `config.ini`.
+  It has a card of its own, **Opslaan**, which sorts after the fan cards, so it is out of the
+  way of the preset buttons (owner's choice). A Pi that had it on Alle fans (v2.7 and older)
+  gets it moved once; if you put it on another card in the edit mode, it stays there.
 - A fan that is disconnected is left alone; a preset with no reachable fan is refused.
 - Rename a preset, or hide *Opslaan als*, in the switch pane's edit mode like any other
-  control. gui-v2 has no way to reorder cards other than their titles.
+  control. gui-v2 has no way to reorder cards or rows other than their names: a renamed preset
+  moves to where its new name sorts.
 
 Each fan line in a preset is one of: `off` (lid left as it is), `off open`, `off closed`,
 `intake 30` / `exhaust 70` (running, lid opens), `auto`, or `keep` (fan not touched; also when
@@ -140,10 +148,10 @@ switch pane. The package installs one, **Alle fans**, as a single card for both 
 ```
 ┌────────────────────────────────────────────────┐
 │ (fan) Alle fans                                │
-│ Koken                                          │  ← the preset that is on, or Aangepast
+│ Ventilatie koken                               │  ← the preset that is on, or Aangepast
 │ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐   │
-│ │ pan  │ │ moon │ │ van  │ │ air  │ │slider│   │  ← one icon per preset;
-│ │Koken │ │Slapen│ │Rijden│ │Standa│ │Aange-│   │    the one that is on is lit
+│ │ van  │ │ air  │ │ pan  │ │ moon │ │slider│   │  ← one icon per preset, in config.ini
+│ │Rijden│ │Standa│ │Venti…│ │Venti…│ │Aange-│   │    order; the one that is on is lit
 │ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘   │
 │ Bed                          Inblazen 30 %  ›  │  ← opens Bed's page
 │ Keuken                       Afzuigen 80 %  ›  │  ← opens Keuken's page
@@ -155,8 +163,8 @@ switch pane. The package installs one, **Alle fans**, as a single card for both 
 - **Aangepast** is lit when no preset is on (a fan was changed by hand, keypad or remote).
   Tapping it opens both fans on one page.
 - **Bed ›** and **Keuken ›** open that fan's page, with Klep open, Motor, Richting and Snelheid
-  in that order, which behave exactly as on the fan's own card. Modus is not there either; the fan's row
-  on the card still says *Automatisch* when the keypad or remote put the fan in Auto.
+  in that order, which behave exactly as on the fan's own card. Modus is not there either; the
+  fan's row on the card still says *Automatisch* when the keypad or remote put the fan in Auto.
 - The preset icons are greyed out while no fan is connected: the driver would refuse them.
 - All texts come from the driver: the names in `config.ini`, and whatever was renamed in the
   switch pane's edit mode. The icons are the plugin's own (pan, moon, van, airflow, sliders); a

@@ -73,7 +73,12 @@ def test_parse_and_format():
 def test_shipped_config():
     presets = d.read_presets(shipped_config(), ["fan1", "fan2"])
     assert [(k, label) for k, label, _t in presets] == [
-        ("cooking", "Koken"), ("sleep", "Slapen"), ("drive", "Rijden"), ("standard", "Standaard")]
+        ("drive", "Rijden"), ("standard", "Standaard ventilatie"), ("cooking", "Ventilatie koken"),
+        ("sleep", "Ventilatie slapen")]
+    # gui-v2 sorts a card's rows by name (IOChannelGroup::sortChannels): the names must sort in
+    # the order the owner wants, which is also the config order (menu, plugin card).
+    labels = [label for _k, label, _t in presets]
+    assert labels == sorted(labels, key=str.casefold), labels
     t = {k: targets for k, _l, targets in presets}
     assert t["cooking"]["fan1"]["direction"] == 1 and t["cooking"]["fan1"]["speed"] == 80
     assert t["sleep"]["fan2"] == {"mode": 0, "fan": 0, "lid": 1}
@@ -82,9 +87,11 @@ def test_shipped_config():
     cfg = shipped_config()
     fans = [s for s in cfg.sections() if s not in ("mqtt", "presets", "gui") and not s.startswith("preset ")]
     assert fans == ["fan1", "fan2"]
-    # gui-v2 sorts the switch-pane cards by title; the owner wants the presets card on the left.
+    # gui-v2 sorts the switch-pane cards by title; the owner wants the presets card on the left
+    # and Opslaan als on a card of its own after the fan cards.
     titles = [cfg.get(s, "name") for s in fans]
     assert all(cfg.get("presets", "name").casefold() < t.casefold() for t in titles), titles
+    assert all(t.casefold() < d.TEXTS["nl"]["save_card"].casefold() for t in titles), titles
 
 
 def test_config_errors():
@@ -142,10 +149,12 @@ def test_card_and_apply():
     svc = presets.svc
     assert svc.name == "com.victronenergy.switch.maxxfan_presets" and svc.registered
     assert svc["/DeviceInstance"] == 62 and svc["/Connected"] == 1 and svc["/State"] == 0x100
-    assert svc[OUT + "cooking/Name"] == "Koken" and svc[OUT + "cooking/Settings/Type"] == 1
-    assert svc[OUT + "save/Settings/Labels"] == ["—", "Koken", "Slapen", "Rijden", "Standaard"]
+    assert svc[OUT + "cooking/Name"] == "Ventilatie koken" and svc[OUT + "cooking/Settings/Type"] == 1
+    assert svc[OUT + "save/Settings/Labels"] == ["—", "Rijden", "Standaard ventilatie", "Ventilatie koken",
+                                                 "Ventilatie slapen"]
     assert svc[OUT + "save/Name"] == "Save as", "English unless told otherwise"
     assert svc[OUT + "save/Settings/Type"] == 6 and svc[OUT + "cooking/Settings/Group"] == "Fan presets"
+    assert svc[OUT + "save/Settings/Group"] == "Save", "Save as has a card of its own"
     assert svc.gui_write(OUT + "sleep/Settings/CustomName", "Night") is True
     assert presets.settings["sleep_name"] == "Night"
 
@@ -220,6 +229,40 @@ def test_drift_darkens_after_a_minute():
     assert lit(presets) == ["standard"], "still matching: stays lit"
 
 
+def dutch_presets(stored=None):
+    """The shipped presets card in Dutch, with these values already in the Venus OS settings."""
+    fans, _sent = make_fans()
+    cfg = shipped_config()
+    plain = d.SettingsDevice
+
+    class Stored(plain):
+        def __init__(self, *args, **kwargs):
+            plain.__init__(self, *args, **kwargs)
+            self.update(stored or {})
+
+    d.SettingsDevice = Stored
+    try:
+        return d.Presets(d.read_presets(cfg, list(fans)), fans, None, 62, cfg.get("presets", "name"),
+                         clock=Clock(), language="nl")
+    finally:
+        d.SettingsDevice = plain
+
+
+def test_save_menu_has_a_card_of_its_own():
+    """Opslaan als sits on its own card, Opslaan, after the fan cards (owner's wish). gui-v2
+    keeps a card's title in the Venus OS settings, so an install from v2.7 or older, which
+    has it stored on Alle fans, is moved once; a card the owner picked in the edit mode stays."""
+    p = dutch_presets()
+    assert p.svc[OUT + "save/Settings/Group"] == "Opslaan" and p.svc[OUT + "save/Name"] == "Opslaan als"
+    assert all(p.svc[OUT + k + "/Settings/Group"] == "Alle fans" for k in p.order)
+    p = dutch_presets({"save_group": "Alle fans"})
+    assert p.svc[OUT + "save/Settings/Group"] == "Opslaan" and p.settings["save_group"] == "Opslaan"
+    p = dutch_presets({"save_group": "Knoppen"})
+    assert p.svc[OUT + "save/Settings/Group"] == "Knoppen" and p.settings["save_group"] == "Knoppen"
+    assert p.svc.gui_write(OUT + "save/Settings/Group", "Alle fans") is True
+    assert p.settings["save_group"] == "Alle fans", "the edit mode can still put it back"
+
+
 def test_save_as():
     os.makedirs(TMP, exist_ok=True)
     store = os.path.join(TMP, "presets.json")
@@ -230,7 +273,7 @@ def test_save_as():
     show(fans["fan1"], fan=1, speed=30, direction=0, lid=1, mode=0)
     show(fans["fan2"], fan=0, speed=20, direction=0, lid=1, mode=0)
     FakeGLib.idles.clear()
-    assert presets.svc.gui_write(OUT + "save/Dimming", 2) is True  # "Sleep"
+    assert presets.svc.gui_write(OUT + "save/Dimming", 4) is True  # "Ventilatie slapen"
     FakeGLib.run_idles()
     assert presets.svc[OUT + "save/Dimming"] == 0, "menu goes back to —"
     assert lit(presets) == ["sleep"] and sent == [], "saving sends nothing"
@@ -250,7 +293,7 @@ def test_save_as():
     # An offline fan keeps its old value in the saved preset.
     fans["fan2"].set_online(False)
     show(fans["fan1"], fan=1, speed=50, direction=1, lid=1)
-    presets.svc.gui_write(OUT + "save/Dimming", 4)  # "Standard"
+    presets.svc.gui_write(OUT + "save/Dimming", 2)  # "Standaard ventilatie"
     assert presets.texts("standard") == {"fan1": "exhaust 50 open", "fan2": "intake 40 open"}
     # A damaged file is ignored, not fatal.
     with open(store, "w") as f:

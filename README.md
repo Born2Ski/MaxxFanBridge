@@ -35,22 +35,27 @@ document.
 
 ## On the screen
 
-Three cards, in Dutch (`[gui] language = nl` in `config.ini`), here just after tapping Koken:
+Four cards, in Dutch (`[gui] language = nl` in `config.ini`), here just after tapping
+Ventilatie koken:
 
 ```
-┌──── Alle fans ────┐  ┌────────────── Bed ─────────────┐  ┌──────────── Keuken ────────────┐
-│ Koken      [ Aan ]│  │ Klep open               [ Aan ]│  │ Klep open               [ Aan ]│
-│ Slapen     [ Uit ]│  │ Motor                   [ Aan ]│  │ Motor                   [ Aan ]│
-│ Rijden     [ Uit ]│  │ Richting       [ Inblazen  ▾ ] │  │ Richting       [ Afzuigen  ▾ ] │
-│ Standaard  [ Uit ]│  │ Snelheid   ──●────────    30 % │  │ Snelheid   ─────●─────    80 % │
-│ Opslaan als [— ▾] │  └────────────────────────────────┘  └────────────────────────────────┘
-└───────────────────┘
+┌───────── Alle fans ─────────┐  ┌────────────── Bed ─────────────┐  ┌──────────── Keuken ────────────┐
+│ Rijden               [ Uit ]│  │ Klep open               [ Aan ]│  │ Klep open               [ Aan ]│
+│ Standaard ventilatie [ Uit ]│  │ Motor                   [ Aan ]│  │ Motor                   [ Aan ]│
+│ Ventilatie koken     [ Aan ]│  │ Richting       [ Inblazen  ▾ ] │  │ Richting       [ Afzuigen  ▾ ] │
+│ Ventilatie slapen    [ Uit ]│  │ Snelheid   ──●────────    30 % │  │ Snelheid   ─────●─────    80 % │
+└─────────────────────────────┘  └────────────────────────────────┘  └────────────────────────────────┘
+┌────────── Opslaan ──────────┐
+│ Opslaan als         [ — ▾ ] │
+└─────────────────────────────┘   ← the fourth card, right of Keuken
 ```
 
-- **Alle fans** sets both fans with one tap: Koken, Slapen, Rijden, Standaard. *Opslaan als*
+- **Alle fans** sets both fans with one tap: Rijden, Standaard ventilatie, Ventilatie koken,
+  Ventilatie slapen. *Opslaan als*, on a card of its own (**Opslaan**, after the fan cards),
   stores the fans as they are into a preset. Contents are in `config.ini`. gui-v2 sorts the
-  cards alphabetically by title, which is what puts this card on the left, and the rows of a
-  card alphabetically by name: the on/off row is called **Motor** so that it comes second.
+  cards alphabetically by title, which is what puts Alle fans on the left and Opslaan on the
+  right, and the rows of a card alphabetically by name: the on/off row is called **Motor** so
+  that it comes second, and the preset names are chosen to sort in the order above.
 - **Klep open** off switches the fan off first; switching it on only opens the lid, the fan
   stays off until you switch it on.
 - What a card can trust: Motor and Snelheid are reported by the controller, so they

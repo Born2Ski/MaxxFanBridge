@@ -27,8 +27,8 @@ button{font-family:inherit}
     </button>
   </div>
 
-  <div style="flex-grow: 1; display: flex; gap: 12px; padding: 16px; align-items: flex-start">
-    <div style="width: 188px; flex-shrink: 0; background: #1C1C1E; border-radius: 10px; padding: 0 12px; box-sizing: border-box; position: relative">
+  <div style="flex-grow: 1; display: flex; gap: 12px; padding: 16px; align-items: flex-start; overflow-x: auto">
+    <div style="width: 250px; flex-shrink: 0; background: #1C1C1E; border-radius: 10px; padding: 0 12px; box-sizing: border-box; position: relative">
       <div style="height: 52px; display: flex; align-items: center">
         <span style="font-size: 17px; font-weight: 600">Alle fans</span>
       </div>
@@ -40,20 +40,6 @@ button{font-family:inherit}
           </button>
         </div>
       </sc-for>
-      <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E; position: relative">
-        <span style="font-size: 15px">Opslaan als</span>
-        <button type="button" onClick="{{ openSave }}" aria-label="Opslaan als" aria-haspopup="true" aria-expanded="{{ saveExpanded }}" style="width: 76px; height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid #3A3A3C; background: #262628; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; font-size: 15px; cursor: pointer">
-          <span>—</span>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="#A0A0A0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-        </button>
-        <sc-if value="{{ saveOpen }}" hint-placeholder-val="{{ false }}">
-          <div style="position: absolute; bottom: 54px; left: 0; z-index: 5; width: 164px; padding: 4px; box-sizing: border-box; background: #2A2A2C; border: 1px solid #3A3A3C; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); display: flex; flex-direction: column">
-            <sc-for list="{{ saveOptions }}" as="opt" hint-placeholder-count="4">
-              <button type="button" onClick="{{ opt.pick }}" style="height: 44px; text-align: left; padding: 0 12px; background: transparent; border: none; border-radius: 6px; color: #FFFFFF; font-size: 15px; cursor: pointer">{{ opt.label }}</button>
-            </sc-for>
-          </div>
-        </sc-if>
-      </div>
     </div>
 
     <sc-for list="{{ fans }}" as="fan" hint-placeholder-count="2">
@@ -100,6 +86,26 @@ button{font-family:inherit}
 
       </div>
     </sc-for>
+
+    <div style="width: 188px; flex-shrink: 0; background: #1C1C1E; border-radius: 10px; padding: 0 12px; box-sizing: border-box; position: relative">
+      <div style="height: 52px; display: flex; align-items: center">
+        <span style="font-size: 17px; font-weight: 600">Opslaan</span>
+      </div>
+      <div style="height: 60px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #2C2C2E; position: relative">
+        <span style="font-size: 15px">Opslaan als</span>
+        <button type="button" onClick="{{ openSave }}" aria-label="Opslaan als" aria-haspopup="true" aria-expanded="{{ saveExpanded }}" style="width: 76px; height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid #3A3A3C; background: #262628; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; font-size: 15px; cursor: pointer">
+          <span>—</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="#A0A0A0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </button>
+        <sc-if value="{{ saveOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="position: absolute; top: 54px; left: 0; z-index: 5; width: 164px; padding: 4px; box-sizing: border-box; background: #2A2A2C; border: 1px solid #3A3A3C; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); display: flex; flex-direction: column">
+            <sc-for list="{{ saveOptions }}" as="opt" hint-placeholder-count="4">
+              <button type="button" onClick="{{ opt.pick }}" style="height: 44px; text-align: left; padding: 0 12px; background: transparent; border: none; border-radius: 6px; color: #FFFFFF; font-size: 15px; cursor: pointer">{{ opt.label }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </div>
   </div>
 
   <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
@@ -117,10 +123,10 @@ class Component extends DCLogic {
         f2: { name: 'Bed', on: 0, speed: 20, dir: 0, lid: 0, mode: 0 }
       },
       presets: {
-        cooking: { label: 'Koken', t: { f1: { mode: 0, on: 1, dir: 1, speed: 80, lid: 1 }, f2: { mode: 0, on: 1, dir: 0, speed: 30, lid: 1 } } },
-        sleep: { label: 'Slapen', t: { f1: { mode: 0, on: 1, dir: 1, speed: 20, lid: 1 }, f2: { mode: 0, on: 0, lid: 1 } } },
+        cooking: { label: 'Ventilatie koken', t: { f1: { mode: 0, on: 1, dir: 1, speed: 80, lid: 1 }, f2: { mode: 0, on: 1, dir: 0, speed: 30, lid: 1 } } },
+        sleep: { label: 'Ventilatie slapen', t: { f1: { mode: 0, on: 1, dir: 1, speed: 20, lid: 1 }, f2: { mode: 0, on: 0, lid: 1 } } },
         drive: { label: 'Rijden', t: { f1: { mode: 0, on: 0, lid: 0 }, f2: { mode: 0, on: 0, lid: 0 } } },
-        standard: { label: 'Standaard', t: { f1: { mode: 0, on: 1, dir: 1, speed: 40, lid: 1 }, f2: { mode: 0, on: 1, dir: 0, speed: 40, lid: 1 } } }
+        standard: { label: 'Standaard ventilatie', t: { f1: { mode: 0, on: 1, dir: 1, speed: 40, lid: 1 }, f2: { mode: 0, on: 1, dir: 0, speed: 40, lid: 1 } } }
       },
       active: null,
       menu: null
@@ -184,7 +190,7 @@ class Component extends DCLogic {
       weight: value === v ? '600' : '400',
       pick: () => { const p = {}; p[key] = v; this.change(id, p); }
     }));
-    const order = ['cooking', 'sleep', 'drive', 'standard'];
+    const order = ['drive', 'standard', 'cooking', 'sleep'];  // sorted by name, as gui-v2 does
     const presets = order.map((key) => {
       const v = sw(s.active === key);
       return {

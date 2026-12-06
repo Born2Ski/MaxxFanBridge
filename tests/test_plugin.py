@@ -161,9 +161,11 @@ def tap(view, it):
     QTest.qWait(20)
 
 
+TILES = ("drive", "standard", "cooking", "sleep", "custom")  # config.ini order, as on the switch card
+
+
 def lit_tiles(view):
-    return [n for n in ("cooking", "sleep", "drive", "standard", "custom")
-            if item(view, "tile_" + n).property("lit")]
+    return [n for n in TILES if item(view, "tile_" + n).property("lit")]
 
 
 def screenshot(view, name):
@@ -183,18 +185,20 @@ def test_card(app):
     root = view.rootObject()
     assert root.property("title") == "Alle fans"
     assert root.property("status") == "Aangepast", "no preset on: Aangepast"
-    labels = [item(view, "tile_" + k).property("label") for k in ("cooking", "sleep", "drive", "standard", "custom")]
-    assert labels == ["Koken", "Slapen", "Rijden", "Standaard", "Aangepast"], labels
+    labels = [item(view, "tile_" + k).property("label") for k in TILES]
+    assert labels == ["Rijden", "Standaard ventilatie", "Ventilatie koken", "Ventilatie slapen", "Aangepast"], labels
+    left = [item(view, "tile_" + k).mapToScene(QPointF(0, 0)).x() for k in TILES]
+    assert left == sorted(left), "tiles left to right in config order: %r" % left
     assert lit_tiles(view) == ["custom"]
     rows = [(item(view, n).property("text"), item(view, n).property("secondaryText")) for n in ("fanRow0", "fanRow1")]
     assert rows == [("Bed", "Uit"), ("Keuken", "Afzuigen 80 %")], rows
     screenshot(view, "card-aangepast")
 
-    # Tapping Koken switches that preset on through the driver: the fans get their commands.
+    # Tapping Ventilatie koken switches that preset on through the driver: the fans get their commands.
     tap(view, item(view, "tile_cooking"))
     assert bus.writes == [("dbus/com.victronenergy.switch.maxxfan_presets/SwitchableOutput/cooking/State", 1, True)]
     assert ("fan2", "on", 1) in sent and ("fan1", "speed", 80) in sent
-    assert root.property("status") == "Koken" and lit_tiles(view) == ["cooking"]
+    assert root.property("status") == "Ventilatie koken" and lit_tiles(view) == ["cooking"]
     assert item(view, "fanRow0").property("secondaryText") == "Inblazen 30 %"
     screenshot(view, "card-koken")
 

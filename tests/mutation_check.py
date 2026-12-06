@@ -390,6 +390,12 @@ def main():
         run_p("Modus shown by default", "HIDDEN", (), lambda: td.check_plugin_card_support(tp.d)),
         run_p("on/off last on the card", "TEXTS", lambda orig: dict(orig, nl=dict(orig["nl"], fan="Ventilator")),
               lambda: td.check_dutch_cards(tp.d)),
+        run_p("Opslaan als on Alle fans", "TEXTS", lambda orig: dict(orig, nl=dict(orig["nl"], save_card="Alle fans")),
+              tp.test_save_menu_has_a_card_of_its_own),
+        run_p("old install keeps Opslaan als there", "moved_card", lambda orig: (lambda stored, old, new: stored),
+              tp.test_save_menu_has_a_card_of_its_own),
+        run_p("owner's card for Opslaan als lost", "moved_card", lambda orig: (lambda stored, old, new: new),
+              tp.test_save_menu_has_a_card_of_its_own),
     ]
     card, page = "MaxxFanBridge_Card.qml", "MaxxFanBridge_Fan.qml"
     results += [

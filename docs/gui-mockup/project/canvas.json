@@ -46,7 +46,7 @@
     "behaviour": {
       "fill": "orange",
       "size": 24,
-      "text": "Tap a preset (Koken, Slapen, Rijden, Standaard): both fan cards change at once and the preset lights; touching a control of its fans darkens it again. Opslaan als stores the fans as they are into a preset. A touch changes a card at once and holds until the controller confirms (a second or two; longer for big speed steps or while the lid finishes moving); not confirmed in 20 s, it shows the last report. Switching Klep open off switches the fan off first; switching it on only opens the lid. A manual control in Automatisch switches to Handmatig first.",
+      "text": "Tap a preset (Rijden, Standaard ventilatie, Ventilatie koken, Ventilatie slapen; gui-v2 sorts the rows by name, so the names are chosen to sort this way): both fan cards change at once and the preset lights; touching a control of its fans darkens it again. Opslaan als, on a card of its own (Opslaan, after the fan cards; scroll right), stores the fans as they are into a preset. A touch changes a card at once and holds until the controller confirms (a second or two; longer for big speed steps or while the lid finishes moving); not confirmed in 20 s, it shows the last report. Switching Klep open off switches the fan off first; switching it on only opens the lid. A manual control in Automatisch switches to Handmatig first.",
       "w": 520,
       "x": 600,
       "y": 560
