@@ -466,15 +466,16 @@ def test_after_a_pi_start_fan_off_and_lid_closed():
     r.run(40)
     assert r.drv() == [("on", "0")], "the off closed the lid; a toggle would open it: %r" % r.drv()
     assert (r.sim.on, r.sim.lid, r.fan.lid, len(r.sim.lid_moves)) == (0, 0, 0, 1)
-    # A real power cut: the fan comes back off, the lid where it was. What was remembered from
-    # before the cut ("on") must not count: the controller repeats "off" after the command,
-    # which is no stop, so the open lid still gets its toggle.
+    # A real power cut: the fan comes back off, the lid where it was. The driver cannot tell
+    # that from the Pi alone going down (next case), so the fan runs briefly and its stop
+    # closes the lid. What was remembered from before the cut ("on") must not count as the
+    # fan's state now: the controller's "on" after the command is no start.
     path = state_file("vtwifi-boot.json", {"lid": 1, "reported": {"on": 1, "speed": 50, "dir": 1, "mode": 0},
                                             "boot": "boot-5"})
     r = Rig(sim_kw=dict(closing, on=0), fan_kw=dict(fan_kw, state_file=path, boot_id="boot-6"), silent=True)
     r.run(60)
-    assert r.drv() == [("on", "0"), ("lid", "1")], r.drv()
-    assert (r.sim.on, r.sim.lid, r.fan.lid) == (0, 0, 0)
+    assert r.drv() == [("on", "1"), ("on", "0")], r.drv()
+    assert (r.sim.on, r.sim.lid, r.fan.lid, r.shown["lid"]) == (0, 0, 0, 0)
 
     # Someone touches the card before the quiet gap is over: they decide, nothing else is sent.
     path = state_file("vtwifi-boot.json", {"lid": 1, "boot": "boot-6"})
@@ -484,6 +485,66 @@ def test_after_a_pi_start_fan_off_and_lid_closed():
     r.touch("speed", 30)
     r.run(60)
     assert r.drv() == [("speed", "3")] and (r.sim.on, r.sim.lid) == (1, 1), r.drv()
+
+
+KEUKEN = dict(on_opens_lid=True, off_closes_lid=True)  # its bench checks (config.default.ini)
+
+
+def test_keuken_after_a_pi_dip():
+    """The bug the owner saw: Keuken running with its lid open, a power dip restarts the Pi
+    alone, and its controller says nothing before its keepalive. "Off" stopped the fan, which
+    closed its lid; the driver did not know the fan had been running, so its toggle opened the
+    lid again. The fan now gets "on" first (no change, it runs), then "off": Rijden."""
+    running = {"lid": 1, "reported": {"on": 1, "speed": 20, "dir": 1, "mode": 0}, "boot": "boot-1"}
+    for burst in (True, False):  # Keuken answers every command with all four values
+        path = state_file("vtwifi-dip.json", running)
+        r = Rig(sim_kw=dict(KEUKEN, on=1, speed=2, direction=1, lid=1, burst=burst),
+                fan_kw=dict(KEUKEN, lid_settle_s=9, state_file=path, boot_id="boot-2"), silent=True)
+        r.run(90)
+        on_1 = [("on", "1")] if burst else [("on", "1"), ("on", "1")]  # silent: sent once more
+        assert r.drv() == on_1 + [("on", "0")], "no lid toggle after the stop: %r" % r.drv()
+        assert (r.sim.on, r.sim.lid, len(r.sim.lid_moves)) == (0, 0, 1), (r.sim.lid_moves, r.drv())
+        assert (r.fan.lid, r.shown["on"], r.shown["lid"], r.fan.wish) == (0, 0, 0, {})
+        assert not r.fan.power_up_run and read_state(path)["lid"] == 0
+    # Everything lost power and the fan came back off, lid open: it runs ~9 s, then closes.
+    path = state_file("vtwifi-dip.json", running)
+    r = Rig(sim_kw=dict(KEUKEN, on=0, speed=2, lid=1, burst=True),
+            fan_kw=dict(KEUKEN, lid_settle_s=9, state_file=path, boot_id="boot-2"), silent=True)
+    r.run(22)  # first contact at 1020, quiet gap of 2 s: "on" goes out at 1022
+    assert r.drv() == [("on", "1")] and r.sim.on == 1 and r.shown["on"] == 1
+    r.run(8)
+    assert r.drv() == [("on", "1")], "the lid stroke is waited for"
+    r.run(30)
+    assert r.drv() == [("on", "1"), ("on", "0")] and (r.sim.on, r.sim.lid, r.fan.lid) == (0, 0, 0), r.drv()
+    # A touch during the run: that person decides, the driver does not switch it off.
+    path = state_file("vtwifi-dip.json", running)
+    r = Rig(sim_kw=dict(KEUKEN, on=0, speed=2, lid=1, burst=True),
+            fan_kw=dict(KEUKEN, lid_settle_s=9, state_file=path, boot_id="boot-2"), silent=True)
+    r.run(25)
+    r.touch("speed", 50)
+    r.run(60)
+    assert r.drv() == [("on", "1"), ("speed", "5")] and r.sim.on == 1, r.drv()
+
+
+def test_off_before_the_pi_start_is_not_run():
+    """A fan that was off before the Pi started is off now too: no run, only the toggle (lid
+    believed open, as after Ventilatie slapen) or nothing (lid closed, as after Rijden). Nor is
+    it run when its controller has already said whether it runs."""
+    for lid in (1, 0):
+        path = state_file("vtwifi-dip.json", {"lid": lid, "reported": {"on": 0, "speed": 20, "dir": 1, "mode": 0},
+                                               "boot": "boot-1"})
+        r = Rig(sim_kw=dict(KEUKEN, on=0, lid=lid, burst=True),
+                fan_kw=dict(KEUKEN, lid_settle_s=9, state_file=path, boot_id="boot-2"), silent=True)
+        r.run(90)
+        assert r.drv() == [("on", "0")] + ([("lid", "1")] if lid else []), r.drv()
+        assert (r.sim.on, r.sim.lid, r.fan.lid, r.shown["lid"]) == (0, 0, 0, 0)
+    path = state_file("vtwifi-dip.json", {"lid": 1, "reported": {"on": 1}, "boot": "boot-1"})
+    r = Rig(sim_kw=dict(KEUKEN, on=0, lid=1, burst=True),
+            fan_kw=dict(KEUKEN, lid_settle_s=9, state_file=path, boot_id="boot-2"), silent=True)
+    r.run(19)
+    r.sim.announce()  # its values on connect, as the Bed controller sends them
+    r.run(60)
+    assert r.drv() == [("lid", "1")] and (r.sim.on, r.sim.lid) == (0, 0), "seen off: %r" % r.drv()
 
 
 def test_off_closes_lid():

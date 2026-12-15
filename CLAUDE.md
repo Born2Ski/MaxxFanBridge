@@ -116,8 +116,11 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   `on_opens_lid` / `off_closes_lid` (Keuken: off closes, seen) move the belief on a live start/stop;
   the last reports are persisted too and only *shown* after a restart (`saved`, also the "before"
   for start/stop); the first contact after each Pi start (Linux boot_id in the state file; none
-  stored = no action) wishes `on 0` + `lid 0` at the next quiet moment, a touch cancels it, and the
-  pre-cut `saved` is dropped; online = a live (non-retained) message within 150 s. `swap_direction`
+  stored = no action) wishes `on 0` + `lid 0` (Rijden) at the next quiet moment, a touch cancels it,
+  and the pre-cut `saved` is dropped; but an `off_closes_lid` fan believed open that ran before
+  the start and has not reported since gets `on 1`, then `on 0` after `lid_settle_s`
+  (`power_up_run`): it may still be running (Pi-only dip: off closes the lid and a toggle would
+  reopen it, the likely cause of Keuken opening after Pi starts) or have come back off, and only a seen stop closes the lid for sure; online = a live (non-retained) message within 150 s. `swap_direction`
   flips dir 0/1 (VanTurtle: "0 = maybe forward"). Source:
   https://vanturtle.com/vtsc-docs/smart-controller-wifi-firmware/
 - **Closing the lid switches the fan off** (owner's rule): `Fan._stop_before_closing` sends `on 0`

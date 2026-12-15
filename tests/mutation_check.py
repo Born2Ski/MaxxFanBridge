@@ -245,14 +245,13 @@ def w_no_power_up(vw):
     vw.VtWifiFan._first_contact_since_boot = first_contact
 
 
-def w_power_up_keeps_memory(vw):
-    orig = vw.VtWifiFan._first_contact_since_boot
-
-    def first_contact(self):
-        kept = dict(self.saved)
-        orig(self)
-        self.saved = kept  # trusted although it is from before the power cut
-    vw.VtWifiFan._first_contact_since_boot = first_contact
+def w_source(old, new):
+    """Mutate vtwifi.py's source text and load it in place of the module's contents."""
+    def patch(vw):
+        text = open(vw.__file__).read()
+        assert text.count(old) == 1, "mutant no longer matches vtwifi.py: " + old
+        exec(compile(text.replace(old, new), vw.__file__, "exec"), vw.__dict__)
+    return patch
 
 
 def w_lid_before_off(vw):
@@ -384,9 +383,24 @@ def main():
         run_w("WiFi: ignore off_closes_lid", w_kw(off_closes_lid=False), w.test_off_closes_lid),
         run_w("WiFi: power-up at every restart", w_power_up_every_start, w.test_after_a_pi_start_fan_off_and_lid_closed),
         run_w("WiFi: nothing after a Pi start", w_no_power_up, w.test_after_a_pi_start_fan_off_and_lid_closed),
-        run_w("WiFi: memory trusted after power cut", w_power_up_keeps_memory,
-              w.test_after_a_pi_start_fan_off_and_lid_closed),
         run_w("WiFi: lid before the fan is off", w_lid_before_off, w.test_after_a_pi_start_fan_off_and_lid_closed),
+        run_w("WiFi: power-up toggles after a stop", w_source("and self.on_before_start != 0):",
+                                                          "and self.on_before_start != 0 and False):"),
+              w.test_keuken_after_a_pi_dip),
+        run_w("WiFi: power-up run never stopped", w_source(
+            'elif self.power_up_run and "on" not in self.wish and not self.inflight:', "elif False:"),
+              w.test_keuken_after_a_pi_dip),
+        run_w("WiFi: power-up run ignores silence", w_source('self.saved["on"] = 1', "pass"),
+              w.test_keuken_after_a_pi_dip),
+        run_w("WiFi: power-up run skips the stroke", w_source(
+            "if self.last_lid_motion is None or now - self.last_lid_motion >= self.lid_settle_s:", "if True:"),
+              w.test_keuken_after_a_pi_dip),
+        run_w("WiFi: touch does not end the run", w_source("self.power_up_pending = self.power_up_run = False",
+                                                           "self.power_up_pending = False"),
+              w.test_keuken_after_a_pi_dip),
+        run_w("WiFi: power-up runs a fan that was off", w_source(
+            'self.on_before_start = self.saved.get("on")', "self.on_before_start = None"),
+              w.test_off_before_the_pi_start_is_not_run),
         run_w("WiFi: reports not remembered", w_reports_forgotten, w.test_restart_shows_the_last_reports),
         run_w("WiFi: stop not seen after restart", w_reports_forgotten, w.test_off_closes_lid),
         run_w("WiFi: memory stops commands", w_memory_stops_commands, w.test_restart_shows_the_last_reports),

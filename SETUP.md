@@ -378,8 +378,11 @@ That's it: the setup is done.
 - **Klep open Uit** switches the fan off first, then closes the lid. **Klep open Aan** only opens
   it; switch the fan on yourself.
 - **After a power cut**, or any other start of the Pi (a reboot, a Venus OS update): the first
-  time the Pi hears a fan, it switches that fan off and closes its lid. A touch on the card
-  within the first seconds cancels that. The lid is closed with the same toggle as always, so if
+  time the Pi hears a fan, it switches that fan off and closes its lid, as Rijden does. A touch
+  on the card within the first seconds cancels that. A fan that was running with its lid open
+  may then run for about 10 seconds first: the Pi can't tell whether it is still running (only
+  the Pi lost power) or came back off (everything lost power), and only stopping it closes its
+  lid for sure. The lid is closed with the same toggle as always, so if
   someone used Open/Close on the keypad since the last time the card moved the lid, it opens
   instead; then press Open/Close on the keypad once.
 - **After an update** or a restart of the driver nothing moves. Until a fan reports again, its
