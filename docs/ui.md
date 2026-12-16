@@ -208,8 +208,8 @@ whether the page also shows in Remote Console and VRM.
 plugin name without a dot; 1.4.7 and later require `AppId.Name`. The package ships both
 (`MaxxFanBridge.json`, `MaxxFanBridge.Ventilatie.json`) and each gui-v2 skips the one it does
 not accept. From 1.4.8 on, gui-v2 only loads apps that Victron's app manager installed and
-turned on; the package hands its app file to the app manager when there is one (not yet: it
-needs a licence file).
+turned on; the package hands its app file (`MaxxFanBridge.gxa`) to the app manager when the
+device has one.
 
 ## The plugin card (gui-v2 1.4.6 and later)
 

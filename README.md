@@ -136,7 +136,7 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 | The plugin card looks as on the desktop test's screenshots | Desktop stand-ins for gui-v2's plugin types (`tests/plugin_stubs`) | Spacing or text size differ on the Pi |
 | The Ventilatie page appears in the bottom bar before Levels, gets 800 × 352 on the Pi's screen and looks as on the screenshots | gui-v2 1.4.6 source (FiveInch geometry: status bar 56, navigation bar 72) and plugin guide; desktop stand-ins | Something cut off or too small: adjust the page's sizes |
 | gui-v2 1.4.7 loads the second build (`MaxxFanBridge.Ventilatie.json`, compiled with gui-v2 1.4.8's compiler) from `/data/apps`, and 1.4.6 skips it | gui-v2 1.4.6 and 1.4.7 source: each skips a plugin whose name it does not accept | No page or card after the next beta; the switch cards keep working |
-| gui-v2 1.4.8 and later: Victron's app manager (`vam add`, `vam enable`) installs the app file and can be run from the package's setup | gui-v2 1.4.8's plugin guide; venus-extension-manager is not public. Not built yet: the app file needs a LICENSE | No page or card on that gui-v2; turn the app on in the GUI's app page |
+| gui-v2 1.4.8 and later: Victron's app manager (`vam add`, `vam enable`) installs the app file and can be run from the package's setup | gui-v2 1.4.8's plugin guide; venus-extension-manager is not public. The app file (`gui-plugin/MaxxFanBridge.gxa`) is built and checked on the desktop only | No page or card on that gui-v2; turn the app on in the GUI's app page |
 | Removing the package can delete the cards' settings from Venus OS (`RemoveSettings` on `/Settings/Devices`) | Read in Victron's localsettings source; not tried on a device | After a reinstall the old card titles come back; rename them as in `venus/README.md` |
 
 ## Tests
@@ -161,3 +161,7 @@ python3 tests/mutation_check.py     # proves the tests catch deliberate mistakes
 - [Venus OS D-Bus wiki, switch section](https://github.com/victronenergy/venus/wiki/dbus#switch): `SwitchableOutput` API.
 - [dbus-maxxfan](https://github.com/mcgyver78/dbus-maxxfan): another Venus MaxxFan driver; switch-pane conventions.
 - [gui-v2 UI plugins](https://github.com/victronenergy/gui-v2/wiki/How-to-create-GUIv2-UI-Plugins): for an optional custom page.
+
+## Licence
+
+MIT: see [`LICENSE`](LICENSE). Copy, change and share it freely; it comes without warranty.

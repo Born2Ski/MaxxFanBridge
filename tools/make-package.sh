@@ -15,7 +15,7 @@ name=MaxxFanBridge
 dir=.build/package/$name-latest
 rm -rf .build/package
 mkdir -p "$dir/venus/dbus-maxxfan-bridge"
-cp -R setup version firstCompatibleVersion AUTO_INSTALL services README.md "$dir/"
+cp -R setup version firstCompatibleVersion AUTO_INSTALL services README.md LICENSE "$dir/"
 [ -f gitHubInfo ] && cp gitHubInfo "$dir/"
 cp venus/README.md "$dir/venus/"
 mkdir -p "$dir/gui-plugin"

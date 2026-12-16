@@ -140,6 +140,19 @@ def test_plugin_card():
              "title": "Ventilatie", "location": 4},
             {"type": 5, "url": qrc + "MaxxFanBridge_Card.qml", "cardType": 2}], \
             "the Ventilatie page before Levels in the bottom bar, and one card in the switch pane"
+    # gui-v2 1.4.8 and later only load apps that Victron's app manager installed: the second build,
+    # unchanged, in an app file with the licence (gui-v2's .github/gui-plugins.md, "Packing an app").
+    import io
+    import zipfile
+    with zipfile.ZipFile(os.path.join(ROOT, "gui-plugin", "MaxxFanBridge.gxa")) as gxa:
+        assert gxa.namelist() == ["gxapp.json", "LICENSE", "MaxxFanBridge.zip", "SHA256SUMS"], gxa.namelist()
+        app = json.loads(gxa.read("gxapp.json"))
+        assert (app["AppId"], app["Version"], app["Components"]) == (
+            NAME, read("version").strip().lstrip("v"), {"Gui": [NAME + ".Ventilatie"]}), app
+        assert gxa.read("LICENSE").decode() == read("LICENSE") and read("LICENSE").startswith("MIT License")
+        with zipfile.ZipFile(io.BytesIO(gxa.read("MaxxFanBridge.zip"))) as plugins:
+            assert plugins.read("gui-v2/MaxxFanBridge.Ventilatie.json").decode() == \
+                read("gui-plugin", "MaxxFanBridge.Ventilatie.json"), "rebuild: tools/make-plugin.sh"
     setup = read("setup")
     install = re.search(r"if \[ \"\$scriptAction\" == 'INSTALL' \] && ! \$installFailed ; then\n"
                         r"    mkdir -p \"\$pluginDir/gui-v2\"(.*?)\nfi\n", setup, re.S)
@@ -189,7 +202,7 @@ def test_archive_for_usb():
                      "services/dbus-maxxfan-bridge/log/run", "venus/dbus-maxxfan-bridge/config.default.ini",
                      "venus/dbus-maxxfan-bridge/dbus-maxxfan-bridge.py", "venus/dbus-maxxfan-bridge/vtwifi.py",
                      "venus/dbus-maxxfan-bridge/forget.py", "gui-plugin/MaxxFanBridge.json",
-                     "gui-plugin/MaxxFanBridge.Ventilatie.json"):
+                     "gui-plugin/MaxxFanBridge.Ventilatie.json", "gui-plugin/MaxxFanBridge.gxa", "LICENSE"):
             assert base + must in members, must
         for exe in ("setup", "services/dbus-maxxfan-bridge/run", "services/dbus-maxxfan-bridge/log/run",
                     "venus/dbus-maxxfan-bridge/dbus-maxxfan-bridge.py"):

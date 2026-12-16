@@ -150,8 +150,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   **Two builds** (`tools/make-plugin.sh`): `MaxxFanBridge.json` with gui-v2 1.4.6's compiler (1.4.6
   refuses a dotted name) and `MaxxFanBridge.Ventilatie.json` with 1.4.8's (`--appid MaxxFanBridge
   --pluginname Ventilatie`; 1.4.7+ require `AppId.Name`); `setup` puts both in `/data/apps`. gui-v2
-  1.4.8 reads only apps of Victron's app manager: with a LICENSE file, make-plugin.sh also packs
-  `gui-plugin/MaxxFanBridge.gxa` and `setup` runs `vam add` + `vam enable` when `vam` exists (unverified).
+  1.4.8 reads only apps of Victron's app manager: make-plugin.sh also packs the second build with
+  `LICENSE` (MIT, owner's choice) into `gui-plugin/MaxxFanBridge.gxa` (gui-v2's gxa builder; commit
+  it), and `setup` runs `vam add` + `vam enable` when `vam` exists (unverified).
 - **gui-v2 plugin card** (`gui-plugin/MaxxFanBridge/`, v2.1; owner's v2 wish): one switch-pane card
   (`--card ... 2`, needs gui-v2 >= 1.4.6) with preset icon tiles (lit = preset `State` 1; Aangepast
   lit when none, tap opens `MaxxFanBridge_AllFans.qml` via a hidden `PluginListNavigation.click()`)
