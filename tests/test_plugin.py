@@ -179,8 +179,14 @@ def screenshot(view, name):
 
 def list_rows(view):
     """The list items of a page, in order, with what they show."""
-    listview = view.rootObject().childItems()[0]
-    return [row for row in listview.childItems() if row.property("visible")]
+    rows, todo = [], [view.rootObject()]
+    while todo:
+        it = todo.pop(0)
+        if it.property("preferredVisible") is None:
+            todo += it.childItems()
+        elif it.property("visible"):
+            rows.append(it)
+    return sorted(rows, key=lambda row: row.mapToScene(QPointF(0, 0)).y())
 
 
 def test_card(app):

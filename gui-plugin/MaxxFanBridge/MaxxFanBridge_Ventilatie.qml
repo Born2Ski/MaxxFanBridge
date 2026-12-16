@@ -508,18 +508,23 @@ PluginPage {
 		}
 	}
 
-	// Not shown: the Onderhoud tile opens the page with Opslaan als and Reset through it.
-	PluginItemListView {
-		width: root.width
+	// Not shown: the Onderhoud tile opens the page with Opslaan als and Reset through it. A
+	// PluginItemListView fills its parent and takes every tap there, also where it shows nothing:
+	// on the page itself it made all buttons dead on the Pi (v2.15~1 to v2.15~3). So it sits in an
+	// invisible item without a size; click() works all the same.
+	Item {
+		visible: false
 
-		PluginListNavigation {
-			id: tools
+		PluginItemListView {
+			PluginListNavigation {
+				id: tools
 
-			objectName: "tools"
-			preferredVisible: false
-			text: root.toolsTitle
-			pageUrl: Qt.resolvedUrl("MaxxFanBridge_Tools.qml")
-			pageProperties: ({ presetsUid: root.presetsUid, title: root.toolsTitle })
+				objectName: "tools"
+				preferredVisible: false
+				text: root.toolsTitle
+				pageUrl: Qt.resolvedUrl("MaxxFanBridge_Tools.qml")
+				pageProperties: ({ presetsUid: root.presetsUid, title: root.toolsTitle })
+			}
 		}
 	}
 

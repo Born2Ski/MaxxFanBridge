@@ -115,7 +115,7 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 | Whether MQTT direction is absolute or a toggle | Not documented (REST and web app toggle) | Driver works either way; never repeats it |
 | Which way MQTT direction 0 and 1 are | VanTurtle: "0 = maybe forward, 1 = maybe reverse"; the driver reads 0 as intake. Keuken: right way round (seen on the Pi); Bed not checked | Richting shown the wrong way round: `swap_direction = yes` (bench check 12d) |
 | Whether MQTT Auto temp is absolute or a toggle | Not documented; the web app's button toggles | Driver works either way; never repeats it |
-| Two controllers can be connected to one broker at the same time (different MQTT client names) | Not documented | They push each other off; cards flicker. Check 4 in `SETUP.md` shows it; only VanTurtle can fix it |
+| Two controllers can be connected to one broker at the same time (different MQTT client names) | Not documented. Seen on the Pi: both keepalives every minute, over two minutes | They push each other off; cards flicker. Check 4 in `SETUP.md` shows it; only VanTurtle can fix it |
 | Hotspot password of a new controller | VanTurtle: "something like 0000-0000" | Ask VanTurtle |
 | The controller senses on/off and speed (from current), not just believes them | VanTurtle's installation guide: calibration lets it "detect changes made through the fan's original button panel or IR remote" | On/off and speed would drift like the lid after keypad use |
 | Manual keys do nothing while the fan is in Auto | Assumption | Driver leaves Auto first anyway |

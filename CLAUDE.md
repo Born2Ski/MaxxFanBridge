@@ -142,7 +142,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   `docs/superpowers/specs/2026-12-16-ventilatie-page-design.md`): a navigation page (`--navigation
   ... BeforeLevels`) drawn freely in 800 × 352 (FiveInch: status bar 56, nav bar 72): preset tiles
   (Aangepast only indicates; the last tile, named after the save output's Group "Onderhoud",
-  opens `MaxxFanBridge_Tools.qml` via a hidden `PluginListNavigation.click()`), and per fan a
+  opens `MaxxFanBridge_Tools.qml` via a hidden `PluginListNavigation.click()`, in an invisible
+  `Item` without a size: a `PluginItemListView` fills its parent and takes every tap there, which
+  made the whole page dead on the Pi in v2.15~1 to ~3), and per fan a
   `FanPanel` (a delegate of the fans' `PluginDeviceModel`: its `required` properties come from the
   model, never redeclare them in the delegate, that shadows them) with Motor/Klep `IconButton`s,
   In/Uit and ten speed `Segment`s, writing the switch cards' paths; a tap on what is already so
@@ -179,7 +181,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
 - Plugin tests: `tests/plugin_api.py` checks every `Plugin*` type and member the QML uses against
   `tests/plugin_stubs/guiplugins-api.json` (copied from gui-v2 v1.4.6) plus rules (imports, base
   types, `flat: true` in cards). `tests/test_plugin.py` then runs the QML offscreen in PySide6 with
-  stand-ins in `tests/plugin_stubs/Victron/GuiPlugins` (keep their members within the API list), on a
+  stand-ins in `tests/plugin_stubs/Victron/GuiPlugins` (keep their members within the API list, and
+  their size and touch behaviour as in gui-v2's own file: a list stand-in without a height hid the
+  dead page), on a
   fake bus backed by the real driver services, and saves screenshots in `.build/test-tmp/plugin-*.png`.
   It re-runs itself in `.build/qtvenv` when PySide6 is missing. `mutation_check.py` plants plugin bugs
   in a copy (`MAXXFAN_PLUGIN_DIR`).

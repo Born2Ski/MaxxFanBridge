@@ -497,6 +497,8 @@ def main():
         run_plugin("page: Snelheid shown when offline", page,
                    'height: 44\n\t\t\t\tvisible: panel.running && panel.connected',
                    'height: 44\n\t\t\t\tvisible: panel.running'),
+        run_plugin("page: hidden list takes the taps", page, "Item {\n\t\tvisible: false\n",
+                   "Item {\n\t\tanchors.fill: parent\n"),
         run_plugin("page: no message when offline", page, "height: 96\n\t\t\t\tvisible: !panel.connected",
                    "height: 96\n\t\t\t\tvisible: false"),
         run_plugin("page: offline top line a dash", page, "return offlineText\n", 'return "—"\n'),
