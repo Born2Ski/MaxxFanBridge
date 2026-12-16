@@ -33,9 +33,13 @@ PluginPage {
 	readonly property string customText: customTextItem.valid ? customTextItem.value : ""
 	// The card that Opslaan als and Reset are on in the switch pane (Onderhoud): the name of their page.
 	readonly property string toolsTitle: toolsGroupItem.valid && toolsGroupItem.value ? toolsGroupItem.value : ""
+	// The fans' panels and the presets as they arrive. gui-v2 loads a navigation page in the background: there
+	// objectAt() and itemAt() give null until each one exists, and nothing tells a binding to look
+	// again, so the preset tiles stayed greyed out on the Pi (v2.15~1 to v2.15~4).
+	property var fanPanels: []
+	property var presetObjects: []
 	readonly property bool anyFanConnected: {
-		for (let i = 0; i < panels.count; ++i) {
-			const panel = panels.itemAt(i)
+		for (const panel of fanPanels) {
 			if (panel && panel.connected) {
 				return true
 			}
@@ -44,8 +48,7 @@ PluginPage {
 	}
 	// The key of the preset that is on, or "" when none is.
 	readonly property string activeKey: {
-		for (let i = 0; i < presets.count; ++i) {
-			const preset = presets.objectAt(i)
+		for (const preset of presetObjects) {
 			if (preset && preset.on) {
 				return preset.key
 			}
@@ -54,9 +57,19 @@ PluginPage {
 	}
 	readonly property var knownIcons: ["cooking", "sleep", "drive", "standard"]
 
+	function listed(count, at) {
+		const found = []
+		for (let i = 0; i < count; ++i) {
+			const object = at(i)
+			if (object) {
+				found.push(object)
+			}
+		}
+		return found
+	}
+
 	function presetLabel(key) {
-		for (let i = 0; i < presets.count; ++i) {
-			const preset = presets.objectAt(i)
+		for (const preset of presetObjects) {
 			if (preset && preset.key === key) {
 				return preset.label
 			}
@@ -494,6 +507,8 @@ PluginPage {
 				Repeater {
 					id: panels
 
+					onItemAdded: root.fanPanels = root.listed(count, i => itemAt(i))
+					onItemRemoved: (index, item) => root.fanPanels = root.fanPanels.filter(p => p !== item)
 					model: PluginDeviceModel {
 						serviceTypes: ["switch"]
 						requiredPaths: ["MaxxFan/Fan"]
@@ -562,6 +577,8 @@ PluginPage {
 		id: presets
 
 		model: root.presetKeys
+		onObjectAdded: root.presetObjects = root.listed(count, i => objectAt(i))
+		onObjectRemoved: (index, object) => root.presetObjects = root.presetObjects.filter(o => o !== object)
 		delegate: QtObject {
 			required property var modelData
 

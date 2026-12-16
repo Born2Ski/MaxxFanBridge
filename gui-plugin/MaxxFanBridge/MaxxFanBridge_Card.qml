@@ -19,9 +19,12 @@ PluginCard {
 	readonly property string presetsUid: presetServices.count > 0 ? presetServices.serviceUidAt(0) : ""
 	readonly property var presetKeys: presetKeysItem.valid && presetKeysItem.value ? presetKeysItem.value : []
 	readonly property string customText: customTextItem.valid ? customTextItem.value : ""
+	// The fans and the presets as they arrive: when gui-v2 creates them in the background, objectAt()
+	// gives null until each one exists, and nothing tells a binding to look again.
+	property var fanObjects: []
+	property var presetObjects: []
 	readonly property bool anyFanConnected: {
-		for (let i = 0; i < fans.count; ++i) {
-			const fan = fans.objectAt(i)
+		for (const fan of fanObjects) {
 			if (fan && fan.connected) {
 				return true
 			}
@@ -30,8 +33,7 @@ PluginCard {
 	}
 	// The key of the preset that is on, or "" when none is.
 	readonly property string activeKey: {
-		for (let i = 0; i < presets.count; ++i) {
-			const preset = presets.objectAt(i)
+		for (const preset of presetObjects) {
 			if (preset && preset.on) {
 				return preset.key
 			}
@@ -40,9 +42,19 @@ PluginCard {
 	}
 	readonly property var knownIcons: ["cooking", "sleep", "drive", "standard"]
 
+	function listed(count, at) {
+		const found = []
+		for (let i = 0; i < count; ++i) {
+			const object = at(i)
+			if (object) {
+				found.push(object)
+			}
+		}
+		return found
+	}
+
 	function presetLabel(key) {
-		for (let i = 0; i < presets.count; ++i) {
-			const preset = presets.objectAt(i)
+		for (const preset of presetObjects) {
 			if (preset && preset.key === key) {
 				return preset.label
 			}
@@ -55,7 +67,7 @@ PluginCard {
 	}
 
 	function fanAt(index) {
-		return index < fans.count ? fans.objectAt(index) : null
+		return fanObjects[index] ?? null
 	}
 
 	title: titleItem.valid ? titleItem.value : ""
@@ -248,6 +260,8 @@ PluginCard {
 		id: presets
 
 		model: root.presetKeys
+		onObjectAdded: root.presetObjects = root.listed(count, i => objectAt(i))
+		onObjectRemoved: (index, object) => root.presetObjects = root.presetObjects.filter(o => o !== object)
 		delegate: QtObject {
 			required property var modelData
 
@@ -272,6 +286,8 @@ PluginCard {
 	Instantiator {
 		id: fans
 
+		onObjectAdded: root.fanObjects = root.listed(count, i => objectAt(i))
+		onObjectRemoved: (index, object) => root.fanObjects = root.fanObjects.filter(o => o !== object)
 		model: PluginDeviceModel {
 			serviceTypes: ["switch"]
 			requiredPaths: ["MaxxFan/Fan"]

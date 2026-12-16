@@ -148,6 +148,19 @@ def load(bus, qml, properties=None, size=None):
     return view
 
 
+def load_navigation(bus, qml, size):
+    """The page as gui-v2 shows a navigation page: created in the background, in its swipe view.
+    Loaded directly, as load() does, two bugs that made it dead on the Pi went unseen."""
+    view = load(bus, os.path.join(STUBS, "NavigationHost.qml"),
+                {"page": QUrl.fromLocalFile(os.path.join(PLUGIN, qml))}, size)
+    for _ in range(100):
+        QTest.qWait(20)
+        if item(view, "loader").property("item") is not None:
+            QTest.qWait(50)
+            return view
+    raise AssertionError("%s did not load" % qml)
+
+
 def item(view, name):
     """An item by objectName, searched in the visual tree (a Repeater's items are only there)."""
     todo = [view.rootObject()]
@@ -160,9 +173,17 @@ def item(view, name):
 
 
 def tap(view, it):
+    """A touch, as on the Pi's screen."""
+    global touchscreen
+    touchscreen = touchscreen or QTest.createTouchDevice()
     centre = it.mapToScene(QPointF(it.width() / 2, it.height() / 2)).toPoint()
-    QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, centre)
+    QTest.touchEvent(view, touchscreen).press(0, centre, view)
+    QTest.qWait(10)
+    QTest.touchEvent(view, touchscreen).release(0, centre, view)
     QTest.qWait(20)
+
+
+touchscreen = None
 
 
 TILES = ("drive", "standard", "cooking", "sleep", "custom")  # config.ini order, as on the switch card
@@ -350,7 +371,7 @@ def test_ventilatie_page(app):
     panel per fan with icon buttons instead of Aan/Uit rows. It writes exactly what the
     switch-pane cards write, so the driver handles a tap there like a touch on a card."""
     fans, presets, bus, sent = make_system()
-    view = load(bus, "MaxxFanBridge_Ventilatie.qml", size=PAGE)
+    view = load_navigation(bus, "MaxxFanBridge_Ventilatie.qml", size=PAGE)
     labels = [item(view, "tile_" + k).property("label") for k in TILES]
     assert labels == ["Rijden", "Standaard ventilatie", "Ventilatie koken", "Ventilatie slapen", "Aangepast"], labels
     assert lit_tiles(view) == ["custom"]
@@ -445,7 +466,7 @@ def test_ventilatie_portrait(app):
     """Remote Console on a phone: gui-v2 then uses its portrait layout, and the page still fits."""
     fans, presets, bus, sent = make_system()
     size = (390, 700)
-    view = load(bus, "MaxxFanBridge_Ventilatie.qml", size=size)
+    view = load_navigation(bus, "MaxxFanBridge_Ventilatie.qml", size=size)
     check_inside(view, ["tile_" + k for k in TILES] + ["tile_more", "panel0", "panel1", "speed1_10"], size)
     screenshot(view, "page-portrait")
 
