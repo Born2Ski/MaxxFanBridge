@@ -192,8 +192,10 @@ icon buttons instead of Aan/Uit rows (owner's choice). On the Pi's 800 × 480 sc
 - **Inblazen / Afzuigen**: the direction the fan blows is lit; tap the other to change it.
 - **Snelheid**: ten segments, 10 % each, filled up to the speed; tap a segment to set that speed.
 - **Richting and Snelheid only show while the fan runs**, as on its switch card.
-- A tap on what is already lit sends nothing. A fan without connection is greyed out, its top
-  line shows "—" and its buttons do nothing.
+- A tap on what is already lit sends nothing. A fan without connection is greyed out and its
+  buttons do nothing. Its top line says **Geen verbinding** in orange, and in place of Richting
+  and Snelheid it says *Bedien de fan met de knoppen op de fan of de afstandsbediening*: the
+  fan itself keeps working. Both texts come from the driver (`[gui] language`).
 - **Onderhoud** (the last tile) opens a page with *Opslaan als* and *Reset: kalibreren*, which
   behave as on the Onderhoud card. Its name is that card's name.
 - Remote Console on a phone (portrait): the tiles take two rows and the panels are stacked.
@@ -211,8 +213,11 @@ whether the page also shows in Remote Console and VRM.
 
 **Two builds, because gui-v2 changed its rules after 1.4.6.** gui-v2 1.4.6 only accepts a
 plugin name without a dot; 1.4.7 and later require `AppId.Name`. The package ships both
-(`MaxxFanBridge.json`, `MaxxFanBridge.Ventilatie.json`) and each gui-v2 skips the one it does
-not accept. From 1.4.8 on, gui-v2 only loads apps that Victron's app manager installed and
+(`MaxxFanBridge.json`, `MaxxFanBridge.Ventilatie.json`), but installs only the one that the
+device's gui-v2 accepts: gui-v2 writes a warning about the other one, and the owner saw 1.4.6's.
+The install tells which rule the device's gui-v2 has from that rule's message in its program
+(`venus/dbus-maxxfan-bridge/pluginbuild.py`); when it cannot tell, it installs both, and each
+gui-v2 skips the one it does not accept. From 1.4.8 on, gui-v2 only loads apps that Victron's app manager installed and
 turned on; the package hands its app file (`MaxxFanBridge.gxa`) to the app manager when the
 device has one.
 
@@ -243,6 +248,7 @@ switch pane. The package installs one, **Alle fans**, as a single card for both 
   the fan's own card. Modus is not there either; the
   fan's row on the card still says *Automatisch* when the keypad or remote put the fan in Auto.
 - The preset icons are greyed out while no fan is connected: the driver would refuse them.
+- A fan that is not connected says **Geen verbinding** on its row.
 - All texts come from the driver: the names in `config.ini`, and whatever was renamed in the
   switch pane's edit mode. The icons are the plugin's own (pan, moon, van, airflow, sliders); a
   preset added in `config.ini` gets a star.

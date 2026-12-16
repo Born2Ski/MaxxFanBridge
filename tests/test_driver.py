@@ -257,6 +257,9 @@ def check_plugin_card_support(d):
     out = "/SwitchableOutput/"
     fan = d.Fan("fan1", "Keuken", 60, lambda *a: None, bus=None, keys=d.VANTURTLE_KEYS, language="nl")
     assert fan.svc["/MaxxFan/Fan"] == 1, "how the plugin finds the fans"
+    assert (fan.svc["/MaxxFan/OfflineText"], fan.svc["/MaxxFan/OfflineHint"]) == (
+        "Geen verbinding", "Bedien de fan met de knoppen op de fan of de afstandsbediening."), \
+        "what the plugin says when the fan is not connected, in the card language"
     presets = d.Presets([("cooking", "Koken", {"fan1": None}), ("drive", "Rijden", {"fan1": None})],
                         {"fan1": fan}, None, language="nl")
     assert presets.svc["/MaxxFan/PresetKeys"] == ["cooking", "drive"], "config.ini order"

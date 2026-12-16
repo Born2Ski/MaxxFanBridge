@@ -4,7 +4,8 @@
 ** One screen for both fans (owner's wish, 2026-12-16): a row of preset tiles (the one that is on
 ** is lit; Aangepast when none is; the last tile opens Onderhoud), and a panel per fan with icon
 ** buttons instead of Aan/Uit rows: Motor, Klep, Richting (In / Uit) and Snelheid as ten segments.
-** Richting and Snelheid only while the fan runs, as on its switch card.
+** Richting and Snelheid only while the fan runs, as on its switch card. A fan that is not
+** connected says so (the driver's words) and what can still be done, and its buttons do nothing.
 **
 ** The page reads and writes the same D-Bus paths as the switch-pane cards, so the driver handles
 ** a tap here like a touch there (Klep dicht switches the fan off first, one command at a time).
@@ -229,10 +230,16 @@ PluginPage {
 		readonly property int speed: speedItem.valid ? speedItem.value : 0
 		readonly property var directionLabels: directionLabelsItem.valid && directionLabelsItem.value
 			? directionLabelsItem.value : []
+		// What the driver says when the fan is not connected ("Geen verbinding"), and what can
+		// still be done then, in the card language.
+		readonly property string offlineText: offlineTextItem.valid && offlineTextItem.value
+			? offlineTextItem.value : "—"
+		readonly property string offlineHint: offlineHintItem.valid && offlineHintItem.value
+			? offlineHintItem.value : ""
 		// What the fan does, as its row on the card says it: "Afzuigen 80 %", "Uit", "Automatisch".
 		readonly property string status: {
 			if (!connected) {
-				return "—"
+				return offlineText
 			}
 			if (modeItem.valid && modeItem.value === 1) {
 				const modeLabels = modeLabelsItem.valid && modeLabelsItem.value ? modeLabelsItem.value : []
@@ -245,7 +252,8 @@ PluginPage {
 		}
 
 		// A tap writes the new value, as a touch on the switch card does; what is already so is
-		// not sent again. Without connection the buttons are disabled, so nothing is tapped.
+		// not sent again. Without connection the buttons are disabled, so nothing is tapped, and
+		// the panel says so: the top line in the warning colour, the hint below the buttons.
 		function write(dataItem, value) {
 			if (!(dataItem.valid && dataItem.value === value)) {
 				dataItem.setValue(value)
@@ -280,11 +288,12 @@ PluginPage {
 				}
 
 				PluginLabel {
+					objectName: "status" + panel.fanIndex
 					anchors.right: parent.right
 					anchors.verticalCenter: parent.verticalCenter
 					text: panel.status
 					fontSize: PluginPalette.font_size_medium
-					color: PluginPalette.color_font_secondary
+					color: panel.connected ? PluginPalette.color_font_secondary : PluginPalette.color_warning
 				}
 			}
 
@@ -316,13 +325,31 @@ PluginPage {
 				}
 			}
 
+			// Not connected: in place of Richting and Snelheid, what can still be done.
+			Item {
+				width: rows.width
+				height: 96
+				visible: !panel.connected
+
+				PluginLabel {
+					objectName: "offline" + panel.fanIndex
+					anchors.centerIn: parent
+					width: parent.width - 24
+					text: panel.offlineHint
+					fontSize: PluginPalette.font_size_medium
+					color: PluginPalette.color_font_secondary
+					horizontalAlignment: Text.AlignHCenter
+					wrapMode: Text.WordWrap
+				}
+			}
+
 			// Richting: the two directions side by side; the one the fan blows is lit.
 			Row {
 				objectName: "dirRow" + panel.fanIndex
 				width: rows.width
 				height: 48
 				spacing: 8
-				visible: panel.running
+				visible: panel.running && panel.connected
 
 				Repeater {
 					model: 2
@@ -347,7 +374,7 @@ PluginPage {
 				objectName: "speedRow" + panel.fanIndex
 				width: rows.width
 				height: 44
-				visible: panel.running
+				visible: panel.running && panel.connected
 
 				Repeater {
 					model: 10
@@ -367,6 +394,8 @@ PluginPage {
 		}
 
 		PluginDataItem { id: connectedItem; uid: panel.serviceUid + "/Connected" }
+		PluginDataItem { id: offlineTextItem; uid: panel.serviceUid + "/MaxxFan/OfflineText" }
+		PluginDataItem { id: offlineHintItem; uid: panel.serviceUid + "/MaxxFan/OfflineHint" }
 		PluginDataItem { id: onItem; uid: panel.serviceUid + "/SwitchableOutput/fan/State" }
 		PluginDataItem { id: lidItem; uid: panel.serviceUid + "/SwitchableOutput/lid/State" }
 		PluginDataItem { id: directionItem; uid: panel.serviceUid + "/SwitchableOutput/direction/Dimming" }

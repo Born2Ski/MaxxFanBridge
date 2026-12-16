@@ -96,7 +96,8 @@ TEXTS = {
            "setpoint": "Auto setpoint", "direction_labels": ["Intake", "Exhaust"],
            "mode_labels": ["Manual", "Auto"], "save": "Save as", "presets": "Fan presets",
            "reset": "Reset: calibrate", "tools_card": "Maintenance", "former_tools_card": "Save",
-           "custom": "Custom"},
+           "custom": "Custom", "offline": "Not connected",
+           "offline_hint": "Use the buttons on the fan or its remote control."},
     # gui-v2 sorts a card's rows by name; Motor puts on/off second, after Klep open (owner's wish).
     "nl": {"fan": "Motor", "speed": "Snelheid", "direction": "Richting", "lid": "Klep open",
            "mode": "Modus", "setpoint": "Thermostaat", "direction_labels": ["Inblazen", "Afzuigen"],
@@ -105,7 +106,9 @@ TEXTS = {
            # v2.8 to v2.10 called it Opslaan. gui-v2 writes "Pers" on the push button itself, so
            # the row's name says what it does, and sorts after Opslaan als.
            "reset": "Reset: kalibreren", "tools_card": "Onderhoud", "former_tools_card": "Opslaan",
-           "custom": "Aangepast"},
+           # The plugin's page and card when a fan is not connected (owner's wish, 2026-12-16).
+           "custom": "Aangepast", "offline": "Geen verbinding",
+           "offline_hint": "Bedien de fan met de knoppen op de fan of de afstandsbediening."},
 }
 
 
@@ -251,6 +254,8 @@ class Fan:
         if "setpoint" in keys:
             self.svc.add_path("/SwitchableOutput/setpoint/Measurement", None)
         self.svc.add_path("/MaxxFan/Fan", 1)  # how the gui-v2 plugin card finds the fans
+        self.svc.add_path("/MaxxFan/OfflineText", TEXTS[language]["offline"])  # the plugin, when not connected
+        self.svc.add_path("/MaxxFan/OfflineHint", TEXTS[language]["offline_hint"])
         self._follow_motor(self.svc["/SwitchableOutput/fan/State"] if "fan" in self.keys else 1)
         self.svc.register()
 

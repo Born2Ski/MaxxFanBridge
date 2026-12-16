@@ -30,7 +30,7 @@ aside label { display:flex; gap:8px; align-items:center; margin:6px 0; font-size
 .notes { font-size:14px; color:var(--dim); padding-left:18px; margin:6px 0 0; }
 
 /* ---------- the screen: gui-v2's 5-inch theme, as on the Pi's 800 x 480 display ---------- */
-.scr { --bg:#000; --tx:#fff; --tx2:#969591; --off:#5a5a5a; --card:#1c1c1e; --brand:#387dc5;
+.scr { --bg:#000; --tx:#fff; --tx2:#969591; --off:#5a5a5a; --card:#1c1c1e; --brand:#387dc5; --warn:#f0962e;
   width:800px; height:480px; background:var(--bg); color:var(--tx); position:relative; overflow:hidden; border-radius:6px;
   margin:10px; box-shadow:0 0 0 10px #0b0b0b; transform-origin:top left; user-select:none; -webkit-user-select:none;
   font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.2; }
@@ -67,6 +67,8 @@ aside label { display:flex; gap:8px; align-items:center; margin:6px 0; font-size
 .head { height:32px; display:flex; align-items:center; justify-content:space-between; font-size:18px; }
 .head .st { color:var(--tx2); }
 .panel.dis .head .nm { color:var(--off); }
+.panel.dis .head .st { color:var(--warn); }
+.hint { height:96px; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 12px; font-size:18px; color:var(--tx2); }
 .row { display:flex; gap:8px; }
 .btn { flex:1; display:flex; align-items:center; justify-content:center; gap:10px; font-size:18px; }
 .btn .ic { width:28px; height:28px; color:var(--tx); }
@@ -135,7 +137,7 @@ const STATES = [
   ['auto', 'Keuken in Auto', '', [fan('Bed', 0, 0, 30, 0), fan('Keuken', 1, 1, 50, 1, { auto: 1 })],
     'The keypad put Keuken in Auto: its top line says Automatisch. A tap here leaves Auto first.'],
   ['offline', 'Bed not connected', '', [fan('Bed', 0, 0, 30, 0, { connected: false }), fan('Keuken', 1, 1, 80, 1)],
-    'No contact with Bed\'s controller for 2½ minutes: its panel is greyed out and does nothing.'],
+    'No contact with Bed\'s controller for 2½ minutes: its top line says Geen verbinding, the line below what still works, and its buttons do nothing.'],
   ['nofans', 'No fan connected', '', [fan('Bed', 0, 0, 30, 0, { connected: false }), fan('Keuken', 0, 1, 20, 0, { connected: false })],
     'Nothing can be sent: the preset tiles are greyed out too.'],
   ['tools', 'Onderhoud', 'cooking', null, 'The last tile opens Onderhoud: the same two controls as the Onderhoud card in the switch pane.'],
@@ -144,7 +146,7 @@ const STATES = [
 let state = 'cooking';
 
 function status(f) {
-  if (!f.connected) { return '—'; }
+  if (!f.connected) { return 'Geen verbinding'; }
   if (f.auto) { return 'Automatisch'; }
   if (!f.on) { return 'Uit'; }
   return DIRECTIONS[f.dir] + ' ' + f.speed + ' %';
@@ -159,7 +161,9 @@ function panel(f) {
   const button = (ic, label, lit) => '<div class="btn face' + (lit ? ' lit' : '') + '">' + icon(ic) + esc(label) + '</div>';
   let html = '<div class="panel' + (f.connected ? '' : ' dis') + '"><div class="head"><span class="nm">' + esc(f.name) + '</span><span class="st">' + esc(status(f)) + '</span></div>' +
     '<div class="row" style="height:56px">' + button('power', 'Motor', f.on) + button(f.lid ? 'lid_open' : 'lid_closed', 'Klep open', f.lid) + '</div>';
-  if (f.on) {
+  if (!f.connected) {
+    html += '<div class="hint">Bedien de fan met de knoppen op de fan of de afstandsbediening.</div>';
+  } else if (f.on) {
     html += '<div class="row" style="height:48px">' + button('intake', DIRECTIONS[0], f.dir === 0) + button('exhaust', DIRECTIONS[1], f.dir === 1) + '</div>' +
       '<div class="speed">' + Array.from({ length: 10 }, (_, i) => '<i' + (f.speed >= (i + 1) * 10 ? ' class="lit"' : '') + '></i>').join('') + '</div>';
   }

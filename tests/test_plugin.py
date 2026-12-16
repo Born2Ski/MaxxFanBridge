@@ -221,12 +221,12 @@ def test_card(app):
     assert bus.pages[-1] == ("MaxxFanBridge_Fan.qml", {"serviceUid": "dbus/com.victronenergy.switch.maxxfan_fan1",
                                                        "title": "Keuken"}, "Keuken"), bus.pages[-1]
 
-    # Auto shows as such; a fan that is not connected shows a dash.
+    # Auto shows as such; a fan that is not connected says so, in the driver's words.
     tp.show(fans["fan1"], mode=1)
     fans["fan2"].set_online(False)
     bus.refresh()
     rows = [item(view, n).property("secondaryText") for n in ("fanRow0", "fanRow1")]
-    assert rows == ["—", "Automatisch"], rows
+    assert rows == ["Geen verbinding", "Automatisch"], rows
 
     # No fan connected: the driver would refuse a preset, so the icons are greyed out.
     fans["fan1"].set_online(False)
@@ -331,6 +331,14 @@ def check_inside(view, names, size):
             "%s at %r..%r is outside %r" % (name, (top_left.x(), top_left.y()), (right, bottom), size)
 
 
+def inside_panel(view, name, panel):
+    """The item lies wholly inside its fan's panel."""
+    it, box = item(view, name), item(view, panel)
+    a, b = it.mapToScene(QPointF(0, 0)), box.mapToScene(QPointF(0, 0))
+    assert b.x() <= a.x() and b.y() <= a.y() and a.x() + it.width() <= b.x() + box.width() \
+        and a.y() + it.height() <= b.y() + box.height(), "%s sticks out of %s" % (name, panel)
+
+
 def test_ventilatie_page(app):
     """The page of its own in gui-v2's bottom bar (owner's wish, 2026-12-16): preset tiles, and a
     panel per fan with icon buttons instead of Aan/Uit rows. It writes exactly what the
@@ -352,6 +360,7 @@ def test_ventilatie_page(app):
     # Bed is off and closed: nothing lit, and no Richting or Snelheid (as on its switch card).
     assert not item(view, "motor0").property("lit") and not item(view, "lid0").property("lit")
     assert not visible(view, "dirRow0") and not visible(view, "speedRow0")
+    assert not visible(view, "offline0") and not visible(view, "offline1"), "both connected: no message"
     controls = ["tile_" + k for k in TILES] + ["tile_more", "panel0", "panel1", "motor1", "lid1", "dir1_2",
                                               "speed1_10"]
     check_inside(view, controls, PAGE)
@@ -390,10 +399,23 @@ def test_ventilatie_page(app):
     bus.refresh()
     assert item(view, "panel1").property("status") == "Automatisch"
 
-    # A fan without connection is greyed out: its header says so, and its buttons write nothing.
+    # A fan without connection (owner's wish, 2026-12-16): its top line says so in the warning
+    # colour, a message says what can still be done, and its buttons write nothing. Richting
+    # and Snelheid make room for the message even if it ran when the connection went.
+    assert visible(view, "speedRow0"), "Bed runs since its Motor was tapped"
     fans["fan2"].set_online(False)
     bus.refresh()
-    assert not item(view, "panel0").property("connected") and item(view, "panel0").property("status") == "—"
+    assert not item(view, "panel0").property("connected")
+    assert item(view, "panel0").property("status") == "Geen verbinding"
+    warning = "#f0962e"  # PluginPalette.color_warning in the stand-ins
+    assert [item(view, "status%d" % i).property("color").name() for i in (0, 1)] == [warning, "#969591"], \
+        "the top line of the fan without connection stands out"
+    assert visible(view, "offline0") and not visible(view, "offline1")
+    assert item(view, "offline0").property("text") == \
+        "Bedien de fan met de knoppen op de fan of de afstandsbediening."
+    assert not visible(view, "dirRow0") and not visible(view, "speedRow0")
+    check_inside(view, ["offline0", "motor0", "lid0"], PAGE)
+    inside_panel(view, "offline0", "panel0")
     del bus.writes[:]
     for name in ("motor0", "lid0", "dir0_1", "speed0_3"):
         if visible(view, name):

@@ -25,9 +25,10 @@ qt=$("$venv/bin/python" -c 'import os, PySide6; print(os.path.dirname(PySide6.__
 # Two builds of the same QML, as gui-v2 changed its rules for plugins after 1.4.6:
 #   MaxxFanBridge.json             gui-v2 1.4.6 (Venus OS 3.90 beta 19): a name without a dot
 #   MaxxFanBridge.Ventilatie.json  gui-v2 1.4.7 and later: <AppId>.<Name>, from gui-v2 1.4.8's compiler
-# Each gui-v2 skips the build whose name it does not accept. gui-v2 1.4.8 only loads plugins that
-# Victron's app manager installed: with a LICENSE file here, the second build is also packed into
-# gui-plugin/MaxxFanBridge.gxa for it.
+# Each gui-v2 refuses the build whose name it does not accept, with a warning, so the package's
+# setup installs only the one it accepts (venus/dbus-maxxfan-bridge/pluginbuild.py). gui-v2 1.4.8
+# only loads plugins that Victron's app manager installed: with a LICENSE file here, the second
+# build is also packed into gui-plugin/MaxxFanBridge.gxa for it.
 NEWGUIV2=v1.4.8
 for v in $GUIV2 $NEWGUIV2; do
     mkdir -p "$build/compiler-$v"

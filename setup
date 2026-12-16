@@ -40,16 +40,23 @@ if [ "$scriptAction" == 'INSTALL' ] && ! $installFailed ; then
 fi
 
 # The plugin: the Ventilatie page and the switch-pane card. gui-v2 1.4.6 and 1.4.7 load it from
-# /data/apps, each the build whose name it accepts (MaxxFanBridge.json, MaxxFanBridge.Ventilatie.json),
-# and notice it by themselves. gui-v2 1.4.8 and later only load apps that Victron's app manager
-# (vam) installed and turned on: the app file, when the package has one, is handed to it.
+# /data/apps and notice it by themselves, each only the build whose name it accepts
+# (MaxxFanBridge.json, MaxxFanBridge.Ventilatie.json) and with a warning about the other, so
+# only that build is put there (pluginbuild.py; both when it cannot tell). gui-v2 1.4.8 and
+# later only load apps that Victron's app manager (vam) installed and turned on: the app file,
+# when the package has one, is handed to it.
 pluginDir="/data/apps/available/MaxxFanBridge"
 if [ "$scriptAction" == 'INSTALL' ] && ! $installFailed ; then
     mkdir -p "$pluginDir/gui-v2" /data/apps/enabled
     rm -f "$pluginDir/gui-v2/"*.json
-    cp "$scriptDir/gui-plugin/"MaxxFanBridge*.json "$pluginDir/gui-v2/"
+    builds=$(python3 "$scriptDir/venus/dbus-maxxfan-bridge/pluginbuild.py" /opt/victronenergy/gui-v2 \
+        "$scriptDir/gui-plugin/"MaxxFanBridge*.json 2> /dev/null)
+    [ -n "$builds" ] || builds=$(ls "$scriptDir/gui-plugin/"MaxxFanBridge*.json)
+    for build in $builds; do
+        cp "$build" "$pluginDir/gui-v2/"
+        logMessage "plugin installed: ${build##*/} (the Ventilatie page and the card, gui-v2 1.4.6 or later)"
+    done
     ln -sfn "$pluginDir" /data/apps/enabled/MaxxFanBridge
-    logMessage "plugin installed: the Ventilatie page and the card show with gui-v2 1.4.6 or later"
     if [ -f "$scriptDir/gui-plugin/MaxxFanBridge.gxa" ] && command -v vam > /dev/null; then
         vam remove MaxxFanBridge > /dev/null 2>&1  # an older version of the app
         if vam add "$scriptDir/gui-plugin/MaxxFanBridge.gxa" && vam enable MaxxFanBridge; then

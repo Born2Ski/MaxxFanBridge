@@ -282,8 +282,8 @@ PluginCard {
 
 			readonly property bool connected: connectedItem.valid && connectedItem.value === 1
 			readonly property string summary: {
-				if (!connected) {
-					return "—"
+				if (!connected) {  // the driver's words: "Geen verbinding"
+					return offlineText.valid && offlineText.value ? offlineText.value : "—"
 				}
 				const labels = (items) => items.valid && items.value ? items.value : []
 				if (mode.valid && mode.value === 1) {
@@ -297,6 +297,7 @@ PluginCard {
 			}
 
 			readonly property PluginDataItem connectedItem: PluginDataItem { uid: serviceUid + "/Connected" }
+			readonly property PluginDataItem offlineText: PluginDataItem { uid: serviceUid + "/MaxxFan/OfflineText" }
 			readonly property PluginDataItem on: PluginDataItem { uid: serviceUid + "/SwitchableOutput/fan/State" }
 			readonly property PluginDataItem speed: PluginDataItem { uid: serviceUid + "/SwitchableOutput/speed/Dimming" }
 			readonly property PluginDataItem direction_: PluginDataItem { uid: serviceUid + "/SwitchableOutput/direction/Dimming" }

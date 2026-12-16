@@ -13,6 +13,7 @@ accepts from a USB stick.
 
     python3 tests/test_package.py
 """
+import json
 import os
 import re
 import shutil
@@ -25,6 +26,7 @@ NAME = "MaxxFanBridge"
 TMP = os.path.join(ROOT, ".build", "test-tmp")  # stay inside the project folder
 sys.path.insert(0, os.path.join(ROOT, "venus", "dbus-maxxfan-bridge"))
 import forget  # noqa: E402
+import pluginbuild  # noqa: E402
 
 
 def read(*parts):
@@ -156,9 +158,10 @@ def test_plugin_card():
     setup = read("setup")
     install = re.search(r"if \[ \"\$scriptAction\" == 'INSTALL' \] && ! \$installFailed ; then\n"
                         r"    mkdir -p \"\$pluginDir/gui-v2\"(.*?)\nfi\n", setup, re.S)
-    assert install and 'cp "$scriptDir/gui-plugin/"MaxxFanBridge*.json "$pluginDir/gui-v2/"' in install.group(1)
+    assert install and 'pluginbuild.py" /opt/victronenergy/gui-v2' in install.group(1), \
+        "only the build this gui-v2 accepts (test_setup_installs_the_build_gui_v2_accepts)"
     assert install.group(1).index('rm -f "$pluginDir/gui-v2/"*.json') < install.group(1).index("cp "), \
-        "a build that is no longer shipped must not stay"
+        "a build that is no longer shipped, or no longer accepted, must not stay"
     assert "ln -sfn \"$pluginDir\" /data/apps/enabled/MaxxFanBridge" in install.group(1)
     assert 'if [ -f "$scriptDir/gui-plugin/MaxxFanBridge.gxa" ] && command -v vam > /dev/null; then' \
         in install.group(1), "the app manager only when the package has an app file and the device has vam"
@@ -167,6 +170,78 @@ def test_plugin_card():
     assert removal and "rm -f /data/apps/enabled/MaxxFanBridge" in removal.group(1) \
         and 'rm -rf "$pluginDir"' in removal.group(1) and "vam remove MaxxFanBridge" in removal.group(1)
     assert removal.start() < setup.index("endScript INSTALL_SERVICES")
+
+
+BUILDS = ("MaxxFanBridge.Ventilatie.json", "MaxxFanBridge.json")  # as the shell lists them
+
+
+def fake_gui(folder, rule):
+    """A gui-v2 folder whose program holds the name rule's message, as Qt keeps it (UTF-16)."""
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    with open(os.path.join(folder, "venus-gui-v2"), "wb") as f:
+        f.write(os.urandom(5000))
+        for name in ([rule] if isinstance(rule, str) else rule or ()):
+            f.write(pluginbuild.RULES[name][0].encode("utf-16-le") + os.urandom(3000))
+    with open(os.path.join(folder, "start-gui.sh"), "w") as f:
+        f.write("#!/bin/sh\n")
+    return folder
+
+
+def test_pluginbuild():
+    """gui-v2 1.4.6 refuses a plugin name with a dot, and 1.4.7 one without, each with a
+    warning in its log (the owner saw 1.4.6's): pluginbuild.py tells which rule the device's
+    gui-v2 has from that rule's message in its program, and picks the builds it accepts. When
+    it cannot tell, every build, as before."""
+    gui = os.path.join(TMP, "gui-v2")
+    builds = [os.path.join(ROOT, "gui-plugin", b) for b in BUILDS]
+    for rule, wanted in (("plain", ["MaxxFanBridge.json"]), ("dotted", ["MaxxFanBridge.Ventilatie.json"]),
+                         (None, list(BUILDS)), (("plain", "dotted"), list(BUILDS))):
+        fake_gui(gui, rule)
+        got = [os.path.basename(b) for b in pluginbuild.builds_for(pluginbuild.gui_rule(gui), builds)]
+        assert got == wanted, (rule, got)
+    assert pluginbuild.gui_rule(os.path.join(TMP, "no-gui-v2")) is None
+    # A message that lies across two reads of the program is still found.
+    fake_gui(gui, "plain")
+    chunk, pluginbuild.CHUNK = pluginbuild.CHUNK, 4999
+    try:
+        assert pluginbuild.gui_rule(gui) == "plain"
+    finally:
+        pluginbuild.CHUNK = chunk
+    # The rules are gui-v2's own: the names of the two builds pass only their own.
+    names = [json.loads(read("gui-plugin", b))["name"] for b in BUILDS]
+    assert [bool(pluginbuild.RULES["plain"][1].match(n)) for n in names] == [False, True], names
+    assert [bool(pluginbuild.RULES["dotted"][1].match(n)) for n in names] == [True, False], names
+
+
+def test_setup_installs_the_build_gui_v2_accepts():
+    """setup's own install lines, run with the device's folders moved into .build: only the
+    build this gui-v2 accepts ends up in /data/apps, also over an install that had both, and
+    both when pluginbuild.py cannot tell or cannot run."""
+    setup = read("setup")
+    start = setup.index('pluginDir="/data/apps/available/MaxxFanBridge"')
+    lines = setup[start:setup.index("\nfi\n", start) + 4]
+    apps, gui = os.path.join(TMP, "apps"), os.path.join(TMP, "gui-v2")
+    lines = (lines.replace("/data/apps", apps).replace("/opt/victronenergy/gui-v2", gui)
+             .replace("command -v vam", "false"))
+    prelude = ('scriptAction=INSTALL; installFailed=false; scriptDir="%s"\n'
+               'logMessage() { echo "$*"; }\n' % ROOT)
+    installed = os.path.join(apps, "available", NAME, "gui-v2")
+    for rule, wanted, broken in (("plain", ["MaxxFanBridge.json"], False),
+                                 ("dotted", ["MaxxFanBridge.Ventilatie.json"], False),
+                                 (None, sorted(BUILDS), False), ("plain", sorted(BUILDS), True)):
+        shutil.rmtree(apps, ignore_errors=True)
+        os.makedirs(installed)
+        for b in BUILDS:  # what v2.15~2 installed
+            shutil.copy(os.path.join(ROOT, "gui-plugin", b), installed)
+        fake_gui(gui, rule)
+        script = prelude + (lines.replace("pluginbuild.py", "missing.py") if broken else lines)
+        out = subprocess.run(["bash", "-c", script], check=True, capture_output=True, text=True).stdout
+        assert sorted(os.listdir(installed)) == wanted, (rule, broken, os.listdir(installed), out)
+        assert os.path.realpath(os.path.join(apps, "enabled", NAME)) == os.path.realpath(
+            os.path.join(apps, "available", NAME))
+        for name in wanted:
+            assert "plugin installed: " + name in out, out
 
 
 def test_service():
@@ -201,7 +276,8 @@ def test_archive_for_usb():
         for must in ("version", "setup", "firstCompatibleVersion", "AUTO_INSTALL", "services/dbus-maxxfan-bridge/run",
                      "services/dbus-maxxfan-bridge/log/run", "venus/dbus-maxxfan-bridge/config.default.ini",
                      "venus/dbus-maxxfan-bridge/dbus-maxxfan-bridge.py", "venus/dbus-maxxfan-bridge/vtwifi.py",
-                     "venus/dbus-maxxfan-bridge/forget.py", "gui-plugin/MaxxFanBridge.json",
+                     "venus/dbus-maxxfan-bridge/forget.py", "venus/dbus-maxxfan-bridge/pluginbuild.py",
+                     "gui-plugin/MaxxFanBridge.json",
                      "gui-plugin/MaxxFanBridge.Ventilatie.json", "gui-plugin/MaxxFanBridge.gxa", "LICENSE"):
             assert base + must in members, must
         for exe in ("setup", "services/dbus-maxxfan-bridge/run", "services/dbus-maxxfan-bridge/log/run",

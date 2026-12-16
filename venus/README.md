@@ -18,7 +18,7 @@ page is the reference for installing, updating, settings and troubleshooting.
 | `/data/setupOptions/MaxxFanBridge/state-fan1.json`, `presets.json` | The lid memory, the fan's last reported values and the Pi start it was last heard in; presets saved with *Opslaan als* (same folder) |
 | `/var/log/dbus-maxxfan-bridge/current` | The driver's log |
 | `/var/log/PackageManager/current` | SetupHelper's log: installs, updates, errors |
-| `/data/apps/available/MaxxFanBridge`, `/data/apps/enabled/MaxxFanBridge` | The plugin (Ventilatie page and card) for gui-v2 1.4.6 and later, in two builds: `MaxxFanBridge.json` for 1.4.6, `MaxxFanBridge.Ventilatie.json` for 1.4.7. Put there by the install, removed by the removal |
+| `/data/apps/available/MaxxFanBridge`, `/data/apps/enabled/MaxxFanBridge` | The plugin (Ventilatie page and card) for gui-v2 1.4.6 and later, in two builds: `MaxxFanBridge.json` for 1.4.6, `MaxxFanBridge.Ventilatie.json` for 1.4.7. The install puts there only the one this gui-v2 accepts (both if it cannot tell; the log says which), the removal removes it |
 
 ## Prerequisites
 
