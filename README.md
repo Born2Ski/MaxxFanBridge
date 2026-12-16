@@ -67,10 +67,14 @@ Ventilatie koken:
   the switch pane's edit mode shows it again. Richting is the controller's guess. Klep (the
   lid) is believed by the driver: if it shows the wrong way, press Open/Close on the ceiling
   keypad once.
-- **Plugin card** (Venus OS with gui-v2 1.4.6 or later): one *Alle fans* card with an icon per
+- **Ventilatie page** (Venus OS with gui-v2 1.4.6 or later, such as 3.90 beta 19): a page of its
+  own in the bottom bar with both fans on one screen: a tile per preset (the active one lit),
+  and per fan icon buttons for Motor and Klep, In / Uit for Richting and ten segments for
+  Snelheid. Onderhoud (Opslaan als, Reset) is behind the last tile. See `docs/ui.md`.
+- **Plugin card** (the same gui-v2): one *Alle fans* card in the switch pane with an icon per
   preset, the active one lit (Aangepast when none is), and Bed › / Keuken › rows that open each
-  fan's page. It is installed with the package and appears by itself once gui-v2 can load it;
-  `cards = plugin` in `config.ini` then hides the switch cards above. See `docs/ui.md`.
+  fan's page. Page and card are installed with the package and appear by themselves once
+  gui-v2 can load them; `cards = plugin` in `config.ini` then hides the switch cards above.
 - Details: `docs/ui.md`. Interactive design at 800×480: [MaxxFan switch pane](https://claude.ai/artifact/URemBE8xJgGaqg2khCpj6J)
   (local copy in `docs/gui-mockup/`).
 
@@ -130,6 +134,9 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 | Opening a fan's page from a row on a card in the switch pane works | gui-v2 documents it for lists; the card uses the same list item | The rows do nothing; use the switch cards for the details |
 | The plugin card also shows in Remote Console and VRM | gui-v2 1.4.6 loads plugins there over MQTT, if Venus OS publishes them | Only on the touchscreen; keep `cards = native` if you use Remote Console |
 | The plugin card looks as on the desktop test's screenshots | Desktop stand-ins for gui-v2's plugin types (`tests/plugin_stubs`) | Spacing or text size differ on the Pi |
+| The Ventilatie page appears in the bottom bar before Levels, gets 800 × 352 on the Pi's screen and looks as on the screenshots | gui-v2 1.4.6 source (FiveInch geometry: status bar 56, navigation bar 72) and plugin guide; desktop stand-ins | Something cut off or too small: adjust the page's sizes |
+| gui-v2 1.4.7 loads the second build (`MaxxFanBridge.Ventilatie.json`, compiled with gui-v2 1.4.8's compiler) from `/data/apps`, and 1.4.6 skips it | gui-v2 1.4.6 and 1.4.7 source: each skips a plugin whose name it does not accept | No page or card after the next beta; the switch cards keep working |
+| gui-v2 1.4.8 and later: Victron's app manager (`vam add`, `vam enable`) installs the app file and can be run from the package's setup | gui-v2 1.4.8's plugin guide; venus-extension-manager is not public. Not built yet: the app file needs a LICENSE | No page or card on that gui-v2; turn the app on in the GUI's app page |
 | Removing the package can delete the cards' settings from Venus OS (`RemoveSettings` on `/Settings/Devices`) | Read in Victron's localsettings source; not tried on a device | After a reinstall the old card titles come back; rename them as in `venus/README.md` |
 
 ## Tests

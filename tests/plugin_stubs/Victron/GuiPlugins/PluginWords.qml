@@ -7,4 +7,5 @@ QtObject {
 	readonly property string auto: "Auto"
 	readonly property string unknown: "Onbekend"
 	readonly property string status: "Status"
+	readonly property string reset: "Reset"
 }

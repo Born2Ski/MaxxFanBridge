@@ -127,20 +127,32 @@ def test_plugin_card():
         with open(os.path.join(src, name), "rb") as f:
             now.append("%s  %s" % (hashlib.sha256(f.read()).hexdigest(), name))
     assert lines == now, "gui-plugin changed since the last build: run tools/make-plugin.sh"
-    plugin = json.loads(read("gui-plugin", "MaxxFanBridge.json"))
-    assert plugin["name"] == NAME and plugin["minRequiredVersion"] == "v1.4.6"
-    assert plugin["version"] == read("version").strip().lstrip("v"), "rebuild with the new version"
-    assert plugin["integrations"] == [{"type": 5, "url": "qrc:/MaxxFanBridge/MaxxFanBridge_Card.qml",
-                                       "cardType": 2}], "one card, in the switch pane"
+    # Two builds of the same QML: gui-v2 1.4.6 refuses a name with a dot, 1.4.7 and later
+    # require <AppId>.<Name>; each skips the other.
+    for build, name, minimum in (("MaxxFanBridge.json", NAME, "v1.4.6"),
+                                 ("MaxxFanBridge.Ventilatie.json", NAME + ".Ventilatie", "v1.4.7")):
+        plugin = json.loads(read("gui-plugin", build))
+        assert plugin["name"] == name and plugin["minRequiredVersion"] == minimum, (build, plugin["name"])
+        assert plugin["version"] == read("version").strip().lstrip("v"), "rebuild with the new version"
+        qrc = "qrc:/%s/" % name
+        assert plugin["integrations"] == [
+            {"type": 3, "url": qrc + "MaxxFanBridge_Ventilatie.qml", "icon": qrc + "icon_fan.svg",
+             "title": "Ventilatie", "location": 4},
+            {"type": 5, "url": qrc + "MaxxFanBridge_Card.qml", "cardType": 2}], \
+            "the Ventilatie page before Levels in the bottom bar, and one card in the switch pane"
     setup = read("setup")
     install = re.search(r"if \[ \"\$scriptAction\" == 'INSTALL' \] && ! \$installFailed ; then\n"
                         r"    mkdir -p \"\$pluginDir/gui-v2\"(.*?)\nfi\n", setup, re.S)
-    assert install and 'cp "$scriptDir/gui-plugin/MaxxFanBridge.json" "$pluginDir/gui-v2/' in install.group(1)
+    assert install and 'cp "$scriptDir/gui-plugin/"MaxxFanBridge*.json "$pluginDir/gui-v2/"' in install.group(1)
+    assert install.group(1).index('rm -f "$pluginDir/gui-v2/"*.json') < install.group(1).index("cp "), \
+        "a build that is no longer shipped must not stay"
     assert "ln -sfn \"$pluginDir\" /data/apps/enabled/MaxxFanBridge" in install.group(1)
+    assert 'if [ -f "$scriptDir/gui-plugin/MaxxFanBridge.gxa" ] && command -v vam > /dev/null; then' \
+        in install.group(1), "the app manager only when the package has an app file and the device has vam"
     assert 'pluginDir="/data/apps/available/MaxxFanBridge"' in setup
     removal = re.search(r"if \[ \"\$scriptAction\" == 'UNINSTALL' \]; then\n(.*?)\nfi\n", setup, re.S)
     assert removal and "rm -f /data/apps/enabled/MaxxFanBridge" in removal.group(1) \
-        and 'rm -rf "$pluginDir"' in removal.group(1)
+        and 'rm -rf "$pluginDir"' in removal.group(1) and "vam remove MaxxFanBridge" in removal.group(1)
     assert removal.start() < setup.index("endScript INSTALL_SERVICES")
 
 
@@ -176,7 +188,8 @@ def test_archive_for_usb():
         for must in ("version", "setup", "firstCompatibleVersion", "AUTO_INSTALL", "services/dbus-maxxfan-bridge/run",
                      "services/dbus-maxxfan-bridge/log/run", "venus/dbus-maxxfan-bridge/config.default.ini",
                      "venus/dbus-maxxfan-bridge/dbus-maxxfan-bridge.py", "venus/dbus-maxxfan-bridge/vtwifi.py",
-                     "venus/dbus-maxxfan-bridge/forget.py", "gui-plugin/MaxxFanBridge.json"):
+                     "venus/dbus-maxxfan-bridge/forget.py", "gui-plugin/MaxxFanBridge.json",
+                     "gui-plugin/MaxxFanBridge.Ventilatie.json"):
             assert base + must in members, must
         for exe in ("setup", "services/dbus-maxxfan-bridge/run", "services/dbus-maxxfan-bridge/log/run",
                     "venus/dbus-maxxfan-bridge/dbus-maxxfan-bridge.py"):

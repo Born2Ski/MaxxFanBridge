@@ -138,6 +138,20 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   them there once from the presets card (v2.7 and older) or from "Opslaan" (v2.8 to v2.10).
   Reset: a fan with `off_closes_lid` True is stopped, after `RESET_RUN_S` of running if it was
   off (only a stop closes the lid, so the lid memory is right again); others get `lid 0`.
+- **Ventilatie page** (`MaxxFanBridge_Ventilatie.qml`, owner's wish 2026-12-16, design in
+  `docs/superpowers/specs/2026-12-16-ventilatie-page-design.md`): a navigation page (`--navigation
+  ... BeforeLevels`) drawn freely in 800 × 352 (FiveInch: status bar 56, nav bar 72): preset tiles
+  (Aangepast only indicates; the last tile, named after the save output's Group "Onderhoud",
+  opens `MaxxFanBridge_Tools.qml` via a hidden `PluginListNavigation.click()`), and per fan a
+  `FanPanel` (a delegate of the fans' `PluginDeviceModel`: its `required` properties come from the
+  model, never redeclare them in the delegate, that shadows them) with Motor/Klep `IconButton`s,
+  In/Uit and ten speed `Segment`s, writing the switch cards' paths; a tap on what is already so
+  writes nothing; offline = buttons disabled. Portrait: tiles in two rows, panels stacked.
+  **Two builds** (`tools/make-plugin.sh`): `MaxxFanBridge.json` with gui-v2 1.4.6's compiler (1.4.6
+  refuses a dotted name) and `MaxxFanBridge.Ventilatie.json` with 1.4.8's (`--appid MaxxFanBridge
+  --pluginname Ventilatie`; 1.4.7+ require `AppId.Name`); `setup` puts both in `/data/apps`. gui-v2
+  1.4.8 reads only apps of Victron's app manager: with a LICENSE file, make-plugin.sh also packs
+  `gui-plugin/MaxxFanBridge.gxa` and `setup` runs `vam add` + `vam enable` when `vam` exists (unverified).
 - **gui-v2 plugin card** (`gui-plugin/MaxxFanBridge/`, v2.1; owner's v2 wish): one switch-pane card
   (`--card ... 2`, needs gui-v2 >= 1.4.6) with preset icon tiles (lit = preset `State` 1; Aangepast
   lit when none, tap opens `MaxxFanBridge_AllFans.qml` via a hidden `PluginListNavigation.click()`)

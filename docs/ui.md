@@ -164,6 +164,53 @@ These words stay English in `config.ini`.
   basic slider. If the slider misbehaves on your version, set speed to type 2 (dimmer).
 - A toggle reads Aan/Uit, not Open/Dicht. That is why the lid control is called "Klep open".
 
+## The Ventilatie page (gui-v2 1.4.6 and later)
+
+From gui-v2 1.4.6 (Venus OS 3.90 beta 19), a plugin can also add a page of its own to the
+bottom bar. The package installs **Ventilatie**, before Levels: both fans on one screen, with
+icon buttons instead of Aan/Uit rows (owner's choice). On the Pi's 800 × 480 screen the page has
+800 × 352 between the top bar and the bottom bar.
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ [van]      [air]       [pan]       [moon]      [sliders]   [ • • • ]       │  ← presets; the one that
+│ Rijden   Standaard   Ventilatie  Ventilatie   Aangepast   Onderhoud        │    is on is lit
+│ ┌ Bed ─────────────────────── Inblazen 30 % ┐ ┌ Keuken ────────── Afzuigen 80 % ┐ │
+│ │ [ ⏻ Motor ]      [ ⌂ Klep open ]          │ │ [ ⏻ Motor ]   [ ⌂ Klep open ]    │ │
+│ │ [ ↓ Inblazen ]   [ ↑ Afzuigen ]           │ │ [ ↓ Inblazen ] [ ↑ Afzuigen ]    │ │
+│ │ ▮▮▮▯▯▯▯▯▯▯                                 │ │ ▮▮▮▮▮▮▮▮▯▯                        │ │
+│ └───────────────────────────────────────────┘ └──────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **A preset tile** switches that preset on, exactly as on the card. The one that is on is
+  lit; **Aangepast** is lit when none is (on this page it only says so: both fans are here).
+- **Each fan** has a panel, Bed then Keuken (by name, as on the card). The top line says what
+  it does: *Afzuigen 80 %*, *Uit*, or *Automatisch* when the keypad or remote put it in Auto.
+- **Motor** and **Klep open** light up while on; a tap switches them. The Klep picture shows
+  the lid open or closed. Closing the lid switches the fan off first, as everywhere.
+- **Inblazen / Afzuigen**: the direction the fan blows is lit; tap the other to change it.
+- **Snelheid**: ten segments, 10 % each, filled up to the speed; tap a segment to set that speed.
+- **Richting and Snelheid only show while the fan runs**, as on its switch card.
+- A tap on what is already lit sends nothing. A fan without connection is greyed out, its top
+  line shows "—" and its buttons do nothing.
+- **Onderhoud** (the last tile) opens a page with *Opslaan als* and *Reset: kalibreren*, which
+  behave as on the Onderhoud card. Its name is that card's name.
+- Remote Console on a phone (portrait): the tiles take two rows and the panels are stacked.
+- Everything the page shows comes from the driver, like the cards; only the bar title
+  "Ventilatie" is fixed in the plugin.
+
+Not known yet, as nothing has run on the Pi's screen: whether everything fits and is big
+enough to tap as on the desktop test's screenshots (`.build/test-tmp/plugin-page*.png`), and
+whether the page also shows in Remote Console and VRM.
+
+**Two builds, because gui-v2 changed its rules after 1.4.6.** gui-v2 1.4.6 only accepts a
+plugin name without a dot; 1.4.7 and later require `AppId.Name`. The package ships both
+(`MaxxFanBridge.json`, `MaxxFanBridge.Ventilatie.json`) and each gui-v2 skips the one it does
+not accept. From 1.4.8 on, gui-v2 only loads apps that Victron's app manager installed and
+turned on; the package hands its app file to the app manager when there is one (not yet: it
+needs a licence file).
+
 ## The plugin card (gui-v2 1.4.6 and later)
 
 From gui-v2 1.4.6 (a Venus OS 3.90 beta after beta 15), a plugin can add its own card to the

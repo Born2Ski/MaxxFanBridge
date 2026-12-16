@@ -1,4 +1,5 @@
-"""Desktop test of the gui-v2 plugin card (gui-plugin/MaxxFanBridge) against the real driver.
+"""Desktop test of the gui-v2 plugin (gui-plugin/MaxxFanBridge: the switch-pane card and the
+Ventilatie page in the bottom bar) against the real driver.
 
 gui-v2 itself cannot run here. The plugin's QML runs in Qt 6 (PySide6), offscreen, with
 stand-ins for the Victron.GuiPlugins types (tests/plugin_stubs) that follow gui-v2's documented
@@ -129,16 +130,19 @@ def make_system():
     return fans, presets, bus, sent
 
 
-def load(bus, qml, properties=None):
+def load(bus, qml, properties=None, size=None):
+    """size: the page area gui-v2 gives a page, as (width, height); default: the page's own size."""
     view = QQuickView()
     view.engine().addImportPath(STUBS)
     view.rootContext().setContextProperty("fakeBus", bus)
     if properties:
         view.setInitialProperties(properties)
+    if size:
+        view.setResizeMode(QQuickView.SizeRootObjectToView)
     view.setSource(QUrl.fromLocalFile(os.path.join(PLUGIN, qml)))
     errors = [e.toString() for e in view.errors()]
     assert view.status() == QQuickView.Ready and not errors, errors
-    view.resize(view.rootObject().width(), view.rootObject().height())
+    view.resize(*(size or (view.rootObject().width(), view.rootObject().height())))
     view.show()
     QTest.qWait(50)
     return view
@@ -293,6 +297,147 @@ def test_all_fans_page(app):
     assert [r.property("text") for r in list_rows(view)][:5] == ["Bed", "Klep open", "Motor", "Richting", "Snelheid"]
     view.resize(800, 720)
     screenshot(view, "all-fans")
+
+
+PAGE = (800, 352)  # the Pi's 800 x 480 screen less gui-v2's status bar (56) and navigation bar (72)
+FANS = ("Bed", "Keuken")  # panels 0 and 1, in the order of the card's rows
+PRESETS_UID = "dbus/com.victronenergy.switch.maxxfan_presets"
+
+
+def visible(view, name):
+    it = item(view, name)
+    return bool(it.property("visible")) and all(p.property("visible") for p in ancestors(it))
+
+
+def ancestors(it):
+    while it.parentItem() is not None:
+        it = it.parentItem()
+        yield it
+
+
+def lit_segments(view, fan, prefix, count):
+    return [i for i in range(1, count + 1) if item(view, "%s%d_%d" % (prefix, fan, i)).property("lit")]
+
+
+def check_inside(view, names, size):
+    """Each item lies wholly inside the page: nothing is cut off on the Pi's screen."""
+    for name in names:
+        it = item(view, name)
+        if not visible(view, name):
+            continue
+        top_left = it.mapToScene(QPointF(0, 0))
+        right, bottom = top_left.x() + it.width(), top_left.y() + it.height()
+        assert top_left.x() >= 0 and top_left.y() >= 0 and right <= size[0] and bottom <= size[1], \
+            "%s at %r..%r is outside %r" % (name, (top_left.x(), top_left.y()), (right, bottom), size)
+
+
+def test_ventilatie_page(app):
+    """The page of its own in gui-v2's bottom bar (owner's wish, 2026-12-16): preset tiles, and a
+    panel per fan with icon buttons instead of Aan/Uit rows. It writes exactly what the
+    switch-pane cards write, so the driver handles a tap there like a touch on a card."""
+    fans, presets, bus, sent = make_system()
+    view = load(bus, "MaxxFanBridge_Ventilatie.qml", size=PAGE)
+    labels = [item(view, "tile_" + k).property("label") for k in TILES]
+    assert labels == ["Rijden", "Standaard ventilatie", "Ventilatie koken", "Ventilatie slapen", "Aangepast"], labels
+    assert lit_tiles(view) == ["custom"]
+    assert [item(view, "panel%d" % i).property("title") for i in (0, 1)] == list(FANS)
+    assert [item(view, "panel%d" % i).property("status") for i in (0, 1)] == ["Uit", "Afzuigen 80 %"]
+
+    # Keuken runs: Motor and Klep lit, Afzuigen lit, eight of ten speed segments lit.
+    assert item(view, "motor1").property("lit") and item(view, "lid1").property("lit")
+    assert [item(view, "motor1").property("label"), item(view, "lid1").property("label")] == ["Motor", "Klep open"]
+    assert [item(view, "dir1_%d" % i).property("label") for i in (1, 2)] == ["Inblazen", "Afzuigen"]
+    assert lit_segments(view, 1, "dir", 2) == [2] and lit_segments(view, 1, "speed", 10) == list(range(1, 9))
+    assert visible(view, "dirRow1") and visible(view, "speedRow1")
+    # Bed is off and closed: nothing lit, and no Richting or Snelheid (as on its switch card).
+    assert not item(view, "motor0").property("lit") and not item(view, "lid0").property("lit")
+    assert not visible(view, "dirRow0") and not visible(view, "speedRow0")
+    controls = ["tile_" + k for k in TILES] + ["tile_more", "panel0", "panel1", "motor1", "lid1", "dir1_2",
+                                              "speed1_10"]
+    check_inside(view, controls, PAGE)
+    screenshot(view, "page")
+
+    # Taps write what the switch-pane cards would; the driver acts on them.
+    del sent[:]
+    tap(view, item(view, "speed1_6"))
+    tap(view, item(view, "dir1_1"))
+    assert sent == [("fan1", "speed", 60), ("fan1", "dir", 0)], sent
+    assert lit_segments(view, 1, "speed", 10) == list(range(1, 7)) and lit_segments(view, 1, "dir", 2) == [1]
+    del bus.writes[:]
+    tap(view, item(view, "speed1_6"))
+    tap(view, item(view, "dir1_1"))
+    assert bus.writes == [], "a tap on what is already lit sends nothing"
+    tap(view, item(view, "lid1"))  # Klep dicht: the driver switches the fan off first
+    assert sent[-2:] == [("fan1", "on", 0), ("fan1", "lid", 0)], sent
+    assert item(view, "panel1").property("status") == "Uit"
+    assert not visible(view, "dirRow1") and not visible(view, "speedRow1"), "off: no Richting, no Snelheid"
+    tap(view, item(view, "motor0"))
+    assert sent[-1] == ("fan2", "on", 1) and visible(view, "speedRow0") and visible(view, "dirRow0")
+    assert item(view, "panel0").property("status") == "Inblazen 30 %"
+
+    # A preset tile switches that preset on, as on the card.
+    tap(view, item(view, "tile_cooking"))
+    assert bus.writes[-1] == (PRESETS_UID + "/SwitchableOutput/cooking/State", 1, True)
+    assert lit_tiles(view) == ["cooking"]
+    screenshot(view, "page-koken")
+    del bus.writes[:]
+    tap(view, item(view, "tile_custom"))
+    assert bus.writes == [], "Aangepast only says that no preset is on"
+
+    # The keypad put Keuken in Auto: its header says so.
+    tp.show(fans["fan1"], mode=1)
+    bus.refresh()
+    assert item(view, "panel1").property("status") == "Automatisch"
+
+    # A fan without connection is greyed out: its header says so, and its buttons write nothing.
+    fans["fan2"].set_online(False)
+    bus.refresh()
+    assert not item(view, "panel0").property("connected") and item(view, "panel0").property("status") == "—"
+    del bus.writes[:]
+    for name in ("motor0", "lid0", "dir0_1", "speed0_3"):
+        if visible(view, name):
+            tap(view, item(view, name))
+    assert bus.writes == [], bus.writes
+    screenshot(view, "page-offline")
+
+    # No fan connected: the driver would refuse a preset, so the tiles are greyed out.
+    fans["fan1"].set_online(False)
+    bus.refresh()
+    tap(view, item(view, "tile_sleep"))
+    assert bus.writes == [] and not item(view, "tile_sleep").property("enabled")
+
+    # The three dots open the page with the rare actions, named after their card (Onderhoud).
+    tap(view, item(view, "tile_more"))
+    assert bus.pages[-1] == ("MaxxFanBridge_Tools.qml", {"presetsUid": PRESETS_UID, "title": "Onderhoud"},
+                             "Onderhoud"), bus.pages
+
+
+def test_ventilatie_portrait(app):
+    """Remote Console on a phone: gui-v2 then uses its portrait layout, and the page still fits."""
+    fans, presets, bus, sent = make_system()
+    size = (390, 700)
+    view = load(bus, "MaxxFanBridge_Ventilatie.qml", size=size)
+    check_inside(view, ["tile_" + k for k in TILES] + ["tile_more", "panel0", "panel1", "speed1_10"], size)
+    screenshot(view, "page-portrait")
+
+
+def test_tools_page(app):
+    """Opslaan als and Reset: kalibreren, behind the three dots: the same as on the Onderhoud card."""
+    fans, presets, bus, sent = make_system()
+    view = load(bus, "MaxxFanBridge_Tools.qml", {"presetsUid": PRESETS_UID, "title": "Onderhoud"})
+    rows = list_rows(view)
+    assert [(r.property("text"), r.property("secondaryText")) for r in rows] == [
+        ("Opslaan als", "—"), ("Reset: kalibreren", "Reset")], [(r.property("text"), r.property("secondaryText")) for r in rows]
+    assert [o["display"] for o in plain(rows[0].property("optionModel"))] == [
+        "Rijden", "Standaard ventilatie", "Ventilatie koken", "Ventilatie slapen"]
+    QMetaObject.invokeMethod(rows[0], "pick", Q_ARG_INT(2))
+    assert bus.writes[-1] == (PRESETS_UID + "/SwitchableOutput/save/Dimming", 3, True), bus.writes
+    assert presets.texts("cooking") == {"fan1": "exhaust 80 open", "fan2": "off closed"}, presets.texts("cooking")
+    del sent[:]
+    QMetaObject.invokeMethod(rows[1], "click")
+    assert bus.writes[-1] == (PRESETS_UID + "/SwitchableOutput/reset/State", 1, True), bus.writes
+    assert ("fan1", "on", 0) in sent and ("fan2", "on", 0) in sent, sent
+    screenshot(view, "tools")
 
 
 def Q_ARG_INT(value):

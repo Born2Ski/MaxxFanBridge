@@ -469,6 +469,32 @@ def main():
                    'dataItem.uid: root.out("lid", "State")\n\t\t}\n\t\tPluginListRadioButtonGroup {\n'
                    '\t\t\ttext: "Modus"\n\t\t\tdataItem.uid: root.out("mode", "Dimming")'),
     ]
+    page, tools = "MaxxFanBridge_Ventilatie.qml", "MaxxFanBridge_Tools.qml"
+    results += [
+        run_plugin("page: speed segment one too low", page, "panel.write(speedItem, (index + 1) * 10)",
+                   "panel.write(speedItem, index * 10)"),
+        run_plugin("page: Motor usable when offline", page,
+                   'objectName: "motor" + panel.fanIndex\n\t\t\t\t\twidth: (rows.width - 8) / 2\n'
+                   '\t\t\t\t\theight: parent.height\n\t\t\t\t\tenabled: panel.connected',
+                   'objectName: "motor" + panel.fanIndex\n\t\t\t\t\twidth: (rows.width - 8) / 2\n'
+                   '\t\t\t\t\theight: parent.height'),
+        run_plugin("page: sends what is already so", page, "if (!(dataItem.valid && dataItem.value === value))",
+                   "if (true)"),
+        run_plugin("page: Snelheid shown while off", page,
+                   'height: 44\n\t\t\t\tvisible: panel.running', 'height: 44\n\t\t\t\tvisible: true'),
+        run_plugin("page: Klep only ever opens", page, "panel.write(lidItem, panel.open ? 0 : 1)",
+                   "panel.write(lidItem, 1)"),
+        run_plugin("page: directions swapped", page, "onTapped: panel.write(directionItem, index)",
+                   "onTapped: panel.write(directionItem, 1 - index)"),
+        run_plugin("page: Aangepast tile taps a preset", page,
+                   'label: root.customText\n\t\t\t\t\tlit: root.activeKey.length === 0',
+                   'label: root.customText\n\t\t\t\t\tlit: root.activeKey.length === 0\n'
+                   '\t\t\t\t\tonTapped: root.choose(root.presetKeys[0])'),
+        run_plugin("page: does not fit the Pi's screen", page, "readonly property real panelHeight: 232",
+                   "readonly property real panelHeight: 260"),
+        run_plugin("tools: Opslaan als one preset off", tools, "value: index + 1 }", "value: index }"),
+        run_plugin("tools: Reset does nothing", tools, "onClicked: resetItem.setValue(1)", "onClicked: {}"),
+    ]
     results += [
         run_e("board: no resend", e_kw(tries=1), tb.test_lost_press_is_sent_again),
         run_e("board: unanswered seq not reused", e_forget_unanswered, tb.test_link_gives_up_and_retries_the_same_seq),

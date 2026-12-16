@@ -10,6 +10,7 @@ PluginDeviceModel 1.0 PluginDeviceModel.qml
 PluginLabel 1.0 PluginLabel.qml
 PluginIconImage 1.0 PluginIconImage.qml
 PluginListNavigation 1.0 PluginListNavigation.qml
+PluginListButton 1.0 PluginListButton.qml
 PluginListSwitch 1.0 PluginListSwitch.qml
 PluginListSlider 1.0 PluginListSlider.qml
 PluginListRadioButtonGroup 1.0 PluginListRadioButtonGroup.qml

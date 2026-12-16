@@ -22,23 +22,55 @@ if [ ! -x "$venv/bin/python" ]; then
 fi
 qt=$("$venv/bin/python" -c 'import os, PySide6; print(os.path.dirname(PySide6.__file__))')
 
-mkdir -p "$build/compiler-$GUIV2"
-for f in gui-v2-plugin-compiler.py guiplugins-api.json; do
-    [ -f "$build/compiler-$GUIV2/$f" ] || curl -sSfL -o "$build/compiler-$GUIV2/$f" \
-        "https://raw.githubusercontent.com/victronenergy/gui-v2/$GUIV2/tools/$f"
+# Two builds of the same QML, as gui-v2 changed its rules for plugins after 1.4.6:
+#   MaxxFanBridge.json             gui-v2 1.4.6 (Venus OS 3.90 beta 19): a name without a dot
+#   MaxxFanBridge.Ventilatie.json  gui-v2 1.4.7 and later: <AppId>.<Name>, from gui-v2 1.4.8's compiler
+# Each gui-v2 skips the build whose name it does not accept. gui-v2 1.4.8 only loads plugins that
+# Victron's app manager installed: with a LICENSE file here, the second build is also packed into
+# gui-plugin/MaxxFanBridge.gxa for it.
+NEWGUIV2=v1.4.8
+for v in $GUIV2 $NEWGUIV2; do
+    mkdir -p "$build/compiler-$v"
+    files="gui-v2-plugin-compiler.py guiplugins-api.json"
+    [ "$v" = "$NEWGUIV2" ] && files="$files guipluginsapi.py moduledependencies.py gui-v2-gxa-builder.py"
+    for f in $files; do
+        [ -f "$build/compiler-$v/$f" ] || curl -sSfL -o "$build/compiler-$v/$f" \
+            "https://raw.githubusercontent.com/victronenergy/gui-v2/$v/tools/$f"
+    done
 done
+
+version=$(sed 's/^v//' version)
+integrations="--card MaxxFanBridge_Card.qml 2 --navigation MaxxFanBridge_Ventilatie.qml icon_fan.svg Ventilatie BeforeLevels"
 
 # The compiler packs every file in the folder it runs in, and writes its work files there.
 rm -rf "$build/MaxxFanBridge"
 cp -R gui-plugin/MaxxFanBridge "$build/"
-version=$(sed 's/^v//' version)
 (
     cd "$build/MaxxFanBridge"
     PATH="$qt/Qt/libexec:$qt:$PATH" "$venv/bin/python" "$build/compiler-$GUIV2/gui-v2-plugin-compiler.py" \
-        --name MaxxFanBridge --version "$version" --min-required-version "$GUIV2" \
-        --card MaxxFanBridge_Card.qml 2
+        --name MaxxFanBridge --version "$version" --min-required-version "$GUIV2" $integrations
 )
 cp "$build/MaxxFanBridge/MaxxFanBridge.json" gui-plugin/MaxxFanBridge.json
+
+rm -rf "$build/MaxxFanBridge"
+cp -R gui-plugin/MaxxFanBridge "$build/"
+(
+    cd "$build/MaxxFanBridge"
+    PATH="$qt/Qt/libexec:$qt:$PATH" "$venv/bin/python" "$build/compiler-$NEWGUIV2/gui-v2-plugin-compiler.py" \
+        --appid MaxxFanBridge --pluginname Ventilatie --plugintitle MaxxFan \
+        --version "$version" --min-required-version v1.4.7 $integrations
+)
+cp "$build/MaxxFanBridge/MaxxFanBridge.Ventilatie.json" gui-plugin/MaxxFanBridge.Ventilatie.json
+
+if [ -s LICENSE ]; then
+    "$venv/bin/python" "$build/compiler-$NEWGUIV2/gui-v2-gxa-builder.py" --appid MaxxFanBridge \
+        --appname "MaxxFan Bridge" --version "$version" --min-venus-os v3.90 \
+        --ui-plugin gui-plugin/MaxxFanBridge.Ventilatie.json --license LICENSE \
+        --output gui-plugin/MaxxFanBridge.gxa
+else
+    echo "no LICENSE file: gui-plugin/MaxxFanBridge.gxa (for gui-v2 1.4.8 and later) not built"
+fi
+
 # What it was built from, so tests/test_package.py notices a QML change without a rebuild.
 (cd gui-plugin/MaxxFanBridge && shasum -a 256 $(ls | sort)) > gui-plugin/MaxxFanBridge.sources
-echo "built gui-plugin/MaxxFanBridge.json (plugin version $version, needs gui-v2 $GUIV2 or later)"
+echo "built gui-plugin/MaxxFanBridge.json (gui-v2 $GUIV2) and MaxxFanBridge.Ventilatie.json (gui-v2 1.4.7 and later), plugin version $version"

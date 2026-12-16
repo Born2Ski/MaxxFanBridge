@@ -18,7 +18,7 @@ page is the reference for installing, updating, settings and troubleshooting.
 | `/data/setupOptions/MaxxFanBridge/state-fan1.json`, `presets.json` | The lid memory, the fan's last reported values and the Pi start it was last heard in; presets saved with *Opslaan als* (same folder) |
 | `/var/log/dbus-maxxfan-bridge/current` | The driver's log |
 | `/var/log/PackageManager/current` | SetupHelper's log: installs, updates, errors |
-| `/data/apps/available/MaxxFanBridge`, `/data/apps/enabled/MaxxFanBridge` | The plugin card for gui-v2 1.4.6 and later, put there by the install, removed by the removal |
+| `/data/apps/available/MaxxFanBridge`, `/data/apps/enabled/MaxxFanBridge` | The plugin (Ventilatie page and card) for gui-v2 1.4.6 and later, in two builds: `MaxxFanBridge.json` for 1.4.6, `MaxxFanBridge.Ventilatie.json` for 1.4.7. Put there by the install, removed by the removal |
 
 ## Prerequisites
 
@@ -138,6 +138,21 @@ project folder. PackageManager installs any version that differs from the instal
 
   (0 = off, 1 = every 10 minutes, 2 = hourly, 3 = daily). New versions are downloaded and,
   because the package carries the `AUTO_INSTALL` flag, installed by themselves.
+- **Beta versions to try first** have a version like `v2.15~1` and the tag `beta`; `latest`
+  stays on the last release, so a beta reaches nobody by itself. To try one on the Pi, find
+  the number PackageManager gave the package and point it at `beta`:
+
+  ```sh
+  for n in 0 1 2 3 4 5 6 7; do echo "$n $(dbus -y com.victronenergy.settings /Settings/PackageManager/$n/PackageName GetValue 2> /dev/null)"; done
+  dbus -y com.victronenergy.settings /Settings/PackageManager/<n>/GitHubBranch SetValue beta
+  ```
+
+  PackageManager then downloads and installs the beta within a few minutes (if it doesn't,
+  automatic downloads are off: set `GitHubAutoDownload` to 1 as above, and back afterwards).
+  Afterwards point it back with `SetValue latest`: the Pi keeps the beta until the next release,
+  which counts as newer. To go back to the last release at once, use the USB stick with an
+  archive built from the tag `latest`. Releasing a beta: `git tag -f beta && git push origin main
+  && git push -f origin beta`.
 - **After a Venus OS update** PackageManager reinstalls the package at the next boot; nothing
   to do.
 
@@ -177,7 +192,7 @@ sends it again after 10 seconds, and 10 seconds later shows 40 % again. The card
 | Klep open Uit closes the lid, then it opens again | That fan closes its lid by itself when switched off: `off_closes_lid = yes` under that fan in `config.ini`, then restart the driver |
 | Klep (lid) on the card is the wrong way round | Press Open/Close on the ceiling keypad once (hardware guide, "When the screen and the fan disagree"). After a reinstall or a deleted `state-*.json`, the driver assumes the lid is closed |
 | No Alle fans card | The log names the bad `[preset …]` line; each fan line must be `off`, `off open`, `off closed`, `intake N`, `exhaust N` (N = 10…100), `auto` or `keep`. A running fan cannot have `closed`: closing the lid switches it off |
-| No plugin card (the one with the preset icons) | It needs gui-v2 1.4.6 or later, which comes with a Venus OS 3.90 beta after beta 15. Older gui-v2 logs "requires GUIv2 >= v1.4.6" and leaves it out. Check that `/data/apps/enabled/MaxxFanBridge/gui-v2/MaxxFanBridge.json` exists |
+| No Ventilatie page in the bottom bar, or no plugin card (the one with the preset icons) | They need gui-v2 1.4.6 or later (Venus OS 3.90 beta 19). Older gui-v2 logs "requires GUIv2 >= v1.4.6" and leaves them out. Check that `/data/apps/enabled/MaxxFanBridge/gui-v2/` holds both builds. From gui-v2 1.4.8 on, only apps that Victron's app manager turned on are loaded: look for MaxxFan Bridge in the GUI's app page |
 | No fan controls at all | `cards = plugin` under `[gui]` in `config.ini` hides the switch-pane cards; if the plugin card can't show, set it back to `native` and restart the driver |
 | A preset does something other than `config.ini` says | It was changed with *Opslaan als*: look in `/data/setupOptions/MaxxFanBridge/presets.json`; delete the file to go back to `config.ini` |
 | Texts half Dutch, half English | Set the Venus OS display language to Nederlands; `language = nl` under `[gui]` in `config.ini` |

@@ -4,9 +4,9 @@
 # PackageManager (Settings → PackageManager) runs this to install, uninstall, and reinstall
 # after a Venus OS update. By hand: /data/MaxxFanBridge/setup
 #
-# What it installs: the dbus-maxxfan-bridge service (services/), and the gui-v2 plugin card
-# (gui-plugin/MaxxFanBridge.json) in /data/apps, where gui-v2 1.4.6 and later find it; older
-# gui-v2 ignores it. Nothing in Venus OS itself is modified. The settings live in /data/setupOptions/MaxxFanBridge (config.ini, the lid
+# What it installs: the dbus-maxxfan-bridge service (services/), and the gui-v2 plugin (the
+# Ventilatie page and the switch-pane card, gui-plugin/) where gui-v2 1.4.6 and later find it;
+# older gui-v2 ignores it. Nothing in Venus OS itself is modified. The settings live in /data/setupOptions/MaxxFanBridge (config.ini, the lid
 # memory, saved presets); updates leave them alone. Removing the package deletes them, and
 # the cards' settings in Venus OS, so a reinstall starts like new (owner's choice).
 
@@ -39,17 +39,32 @@ if [ "$scriptAction" == 'INSTALL' ] && ! $installFailed ; then
     logMessage "settings: $setupOptionsDir/config.ini; after editing: svc -t /service/dbus-maxxfan-bridge"
 fi
 
-# The plugin card: copied, and enabled, as gui-v2's plugin guide says. gui-v2 notices it by itself.
+# The plugin: the Ventilatie page and the switch-pane card. gui-v2 1.4.6 and 1.4.7 load it from
+# /data/apps, each the build whose name it accepts (MaxxFanBridge.json, MaxxFanBridge.Ventilatie.json),
+# and notice it by themselves. gui-v2 1.4.8 and later only load apps that Victron's app manager
+# (vam) installed and turned on: the app file, when the package has one, is handed to it.
 pluginDir="/data/apps/available/MaxxFanBridge"
 if [ "$scriptAction" == 'INSTALL' ] && ! $installFailed ; then
     mkdir -p "$pluginDir/gui-v2" /data/apps/enabled
-    cp "$scriptDir/gui-plugin/MaxxFanBridge.json" "$pluginDir/gui-v2/MaxxFanBridge.json"
+    rm -f "$pluginDir/gui-v2/"*.json
+    cp "$scriptDir/gui-plugin/"MaxxFanBridge*.json "$pluginDir/gui-v2/"
     ln -sfn "$pluginDir" /data/apps/enabled/MaxxFanBridge
-    logMessage "plugin card installed; it shows with gui-v2 1.4.6 or later"
+    logMessage "plugin installed: the Ventilatie page and the card show with gui-v2 1.4.6 or later"
+    if [ -f "$scriptDir/gui-plugin/MaxxFanBridge.gxa" ] && command -v vam > /dev/null; then
+        vam remove MaxxFanBridge > /dev/null 2>&1  # an older version of the app
+        if vam add "$scriptDir/gui-plugin/MaxxFanBridge.gxa" && vam enable MaxxFanBridge; then
+            logMessage "plugin app added to the app manager and turned on"
+        else
+            logMessage "the app manager did not take the plugin app; turn it on in the GUI's app page"
+        fi
+    fi
 fi
 if [ "$scriptAction" == 'UNINSTALL' ]; then
     rm -f /data/apps/enabled/MaxxFanBridge
     rm -rf "$pluginDir"
+    if command -v vam > /dev/null; then
+        vam remove MaxxFanBridge > /dev/null 2>&1
+    fi
 fi
 
 # A real removal, not an install that failed and is being rolled back (SetupHelper then also

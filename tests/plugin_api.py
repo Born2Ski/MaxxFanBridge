@@ -11,8 +11,9 @@ PLUGIN = os.path.join(ROOT, "gui-plugin", "MaxxFanBridge")
 STUBS = os.path.join(ROOT, "tests", "plugin_stubs")
 
 # Members every Qt Quick object has, which plugin objects may set besides gui-v2's own.
+# focusPolicy: Qt 6.7's, set on a navigation page as gui-v2's NavigationExample does.
 QT_MEMBERS = {"id", "objectName", "x", "y", "z", "width", "height", "enabled", "anchors", "opacity",
-              "scale", "implicitWidth", "implicitHeight", "parent", "children", "data"}
+              "scale", "implicitWidth", "implicitHeight", "parent", "children", "data", "focusPolicy"}
 
 
 def api_types():
