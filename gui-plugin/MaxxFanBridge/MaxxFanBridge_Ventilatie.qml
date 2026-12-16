@@ -20,7 +20,8 @@ PluginPage {
 	id: root
 
 	readonly property bool portrait: PluginPalette.orientation === Qt.PortraitOrientation || height > width
-	readonly property real margin: portrait ? 12 : 16
+	readonly property real margin: portrait ? 12 : 16  // left and right
+	readonly property real edge: 12  // top and bottom: 12 + 84 + 12 + 232 + 12 = 352, the page's height
 	readonly property real gap: 12
 	readonly property real tileHeight: 84
 	readonly property real panelHeight: 232
@@ -378,6 +379,7 @@ PluginPage {
 	}
 
 	Flickable {
+		objectName: "scroller"
 		anchors.fill: parent
 		contentHeight: content.height
 		interactive: contentHeight > height
@@ -387,9 +389,9 @@ PluginPage {
 			id: content
 
 			x: root.margin
-			y: root.margin
+			y: root.edge
 			width: root.width - 2 * root.margin
-			height: implicitHeight + 2 * root.margin
+			height: implicitHeight + 2 * root.edge
 			spacing: root.gap
 
 			Grid {

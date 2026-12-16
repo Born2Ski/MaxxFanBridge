@@ -492,6 +492,8 @@ def main():
                    '\t\t\t\t\tonTapped: root.choose(root.presetKeys[0])'),
         run_plugin("page: does not fit the Pi's screen", page, "readonly property real panelHeight: 232",
                    "readonly property real panelHeight: 260"),
+        run_plugin("page: scrolls on the Pi's screen", page, "readonly property real edge: 12",
+                   "readonly property real edge: 16"),
         run_plugin("tools: Opslaan als one preset off", tools, "value: index + 1 }", "value: index }"),
         run_plugin("tools: Reset does nothing", tools, "onClicked: resetItem.setValue(1)", "onClicked: {}"),
     ]

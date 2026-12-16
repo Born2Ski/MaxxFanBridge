@@ -200,6 +200,11 @@ icon buttons instead of Aan/Uit rows (owner's choice). On the Pi's 800 × 480 sc
 - Everything the page shows comes from the driver, like the cards; only the bar title
   "Ventilatie" is fixed in the plugin.
 
+To look at the layout in a browser, in every situation (presets, Auto, a fan without
+connection, Onderhoud, light mode, a phone): open `docs/gui-mockup/ventilatie-mockup.html`. It
+only shows the layout; `python3 tools/make-mockup.py` rebuilds it from its template and the
+plugin's icons.
+
 Not known yet, as nothing has run on the Pi's screen: whether everything fits and is big
 enough to tap as on the desktop test's screenshots (`.build/test-tmp/plugin-page*.png`), and
 whether the page also shows in Remote Console and VRM.

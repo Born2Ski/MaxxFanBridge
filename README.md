@@ -101,7 +101,7 @@ All steps, in order and with a check after each part, are in [`SETUP.md`](SETUP.
 | `tools/make-package.sh` | Builds the package archive for a USB stick |
 | `gui-plugin/` | The plugin card for gui-v2 1.4.6 and later: QML and icons in `MaxxFanBridge/`, compiled into `MaxxFanBridge.json` by `tools/make-plugin.sh` |
 | `docs/ui.md` | The cards and how they behave |
-| `docs/gui-mockup/` | Local copy of the screen design |
+| `docs/gui-mockup/` | Local copy of the screen design, and `ventilatie-mockup.html`: the Ventilatie page's layout to open in a browser (`tools/make-mockup.py` builds it) |
 | `tests/` | Desktop tests of the driver |
 | `archive/` | Other ways to connect the fans that were worked out but not chosen. Not needed for this setup |
 

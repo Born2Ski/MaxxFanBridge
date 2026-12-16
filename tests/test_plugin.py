@@ -355,6 +355,7 @@ def test_ventilatie_page(app):
     controls = ["tile_" + k for k in TILES] + ["tile_more", "panel0", "panel1", "motor1", "lid1", "dir1_2",
                                               "speed1_10"]
     check_inside(view, controls, PAGE)
+    assert not item(view, "scroller").property("interactive"), "on the Pi's screen the page fits without scrolling"
     screenshot(view, "page")
 
     # Taps write what the switch-pane cards would; the driver acts on them.
