@@ -35,15 +35,21 @@ Consequences handled here:
   card shows them until the controller reports again; the sending logic only uses live reports.
 - After the Pi starts (a power cut, a reboot), the first time the controller is heard, the fan
   is switched off and the lid closed, as Rijden does (owner's rule), once the controller is
-  quiet; a touch before then cancels it. Linux's boot id, kept in the state file, tells a start
-  of the Pi from a restart of the driver alone (an update, a config change), which moves nothing.
-  Closing relies on the lid belief: if the keypad moved the lid since, the toggle opens it.
-  A fan that closes its lid when it stops (off_closes_lid), with the lid believed open, that
-  was running before the Pi started and has not reported since, may still be running (the Pi
-  alone went down) or not (everything lost power): "off" alone would close the lid in the first
-  case and leave it open in the second, and a toggle after it would reopen it in the first
-  (seen with Keuken). So it is switched on (nothing changes if it still runs), and off once
-  the lid has had time to open: the stop closes the lid either way.
+  quiet; a touch cancels it. Linux's boot id, kept in the state file, tells a start of the Pi
+  from a restart of the driver alone (an update, a config change), which moves nothing.
+  This power-up goes in steps (POWER_UP_STEPS), and the step is kept in the state file: a
+  dropped connection or a driver restart only pauses it. Without that, a drop in the seconds
+  between "on" and "off" left the fan running with its lid open.
+  A fan that closes its lid when it stops (off_closes_lid) never gets a lid toggle from the
+  power-up: a toggle opens the lid when the belief is wrong (keypad, remote, a lost toggle),
+  while a stop closes it whatever the belief. So if its lid is believed open and the
+  controller has not reported it running, it is switched on first (nothing changes if it still
+  runs, e.g. when the Pi alone lost power) and off once the lid has had time to open (owner's
+  choice). Other fans are switched off, then the lid is toggled if it is believed open.
+  A power-up command that gets no answer is tried again once the controller is heard again
+  (after a WiFi drop). After POWER_UP_TRIES unanswered tries of "on" the fan is switched off
+  anyway (a controller that reports only changes says nothing when the fan runs already);
+  after as many of "off" the power-up gives up.
 - Online means a live (not retained) message arrived within alive_timeout_s.
 
 Everything runs on the D-Bus main loop: the driver calls on_message() for each MQTT message,
@@ -64,6 +70,10 @@ RESENDABLE = ("on", "speed")  # absolute: sending twice is harmless. Auto may be
 TRUE = ("1", "true", "on", "yes")
 FALSE = ("0", "false", "off", "no")
 BOOT_ID = "/proc/sys/kernel/random/boot_id"  # Linux: a new random id at every start
+# Steps of the switch-off after a Pi start: decide; switch on (a fan that closes its lid
+# itself, lid believed open); switch off; toggle the lid (other fans, lid believed open)
+POWER_UP_STEPS = ("start", "run", "stop", "lid")
+POWER_UP_TRIES = 3  # unanswered tries of a power-up command, each after the controller spoke again
 
 
 def read_boot_id(path=BOOT_ID):
@@ -133,9 +143,9 @@ class VtWifiFan:
         self.saved = {}  # last reported values, also from before a restart: only shown
         self.boot_id = boot_id  # this start of the Pi; None: unknown, nothing is done at start
         self.last_boot = None  # the start of the Pi when this controller was first heard
-        self.power_up_pending = False  # fan off and lid closed at the next quiet moment
-        self.power_up_run = False  # power-up of a fan that closes its lid itself: on now, off next
-        self.on_before_start = None  # "on" as last reported before the Pi started
+        self.power_up = None  # step of the switch-off after a Pi start (POWER_UP_STEPS), kept
+        self._pu_auto_asked = False  # Auto (maybe a toggle) is left once per power-up at most
+        self._power_up_try_reset()
         self._load()
         self._show_all()  # the remembered values, greyed until the controller speaks
 
@@ -218,9 +228,10 @@ class VtWifiFan:
         if self.boot_id is None or self.boot_id == self.last_boot:
             return  # boot unknown, or heard before since the Pi started: a driver restart
         if self.last_boot is not None:
-            self.power_up_pending = True
-            self.on_before_start = self.saved.get("on")  # was it running before? (_pump)
             self.saved = {}  # from before the power cut: no guide to what the fan does now
+            self.power_up = "start"  # in _pump, once the controller is quiet
+            self._pu_auto_asked = False
+            self._power_up_try_reset()
         self.last_boot = self.boot_id
         self._save()
 
@@ -230,7 +241,9 @@ class VtWifiFan:
     # ---- GUI -> fan --------------------------------------------------------
 
     def command(self, key, value):
-        self.power_up_pending = self.power_up_run = False  # someone is there and decides
+        if self.power_up:
+            log.info("%s: power-up cancelled by a touch", self.id)
+            self._power_up_go(None)  # someone is there and decides
         self._add_wish(key, int(value))
         self._pump(self.clock())
 
@@ -273,26 +286,8 @@ class VtWifiFan:
                 self._show(key)
         if not quiet:
             return
-        if self.power_up_pending:  # first contact since the Pi started, now quiet
-            self.power_up_pending = False
-            if (self.off_closes_lid and self.lid == 1 and self.reported["on"] is None
-                    and self.on_before_start != 0):
-                log.info("%s: first contact since the Pi started: fan on, then off, so that it "
-                         "closes its lid itself (it may still be running)", self.id)
-                self._add_wish("on", 1)  # nothing changes if it still runs
-                self.power_up_run = True
-            else:
-                log.info("%s: first contact since the Pi started: fan off, lid closed", self.id)
-                self._add_wish("on", 0)  # ORDER sends it before the lid, leaving Auto first if needed
-                self._add_wish("lid", 0)  # a toggle only if the belief says open
-        elif self.power_up_run and "on" not in self.wish and not self.inflight:
-            if self.last_lid_motion is None or now - self.last_lid_motion >= self.lid_settle_s:
-                self.power_up_run = False
-                log.info("%s: power-up: fan off, it closes its lid itself", self.id)
-                if self.reported["on"] is None:
-                    self.saved["on"] = 1  # silent, so it ran already: its "off" is a stop
-                self._add_wish("on", 0)
-                self._add_wish("lid", 0)  # dropped once the stop is seen; else a toggle
+        if self.power_up and not self.wish:
+            self._power_up_step(now)
         for key in ORDER:
             if key not in self.wish:
                 continue
@@ -318,6 +313,86 @@ class VtWifiFan:
             if key == "on" and target == 0 and self.off_closes_lid is not False:
                 self.last_lid_motion = now  # a lid toggle waits until the stop is reported
             return
+
+    # ---- the switch-off after a Pi start, one step at a time ----------------
+
+    def _power_up_step(self, now):
+        """Runs when the controller is online and quiet and nothing is wished or in flight."""
+        closes = bool(self.off_closes_lid)
+        if self.power_up == "start":
+            on = self.reported["on"]  # what the controller said since the driver started, or None
+            if closes and self.lid == 1 and on != 1:
+                log.info("%s: first contact since the Pi started: fan on, then off, so that it "
+                         "closes its lid itself", self.id)
+                self._power_up_go("run")
+            elif closes and self.lid == 0 and on == 0:
+                log.info("%s: first contact since the Pi started: fan off, lid closed already", self.id)
+                self._power_up_go(None)
+                return
+            else:
+                log.info("%s: first contact since the Pi started: fan off, lid closed", self.id)
+                self._power_up_go("stop")
+        if self.power_up == "run":
+            if not self._power_up_on(1, now):
+                return
+            if self.last_lid_motion is not None and now - self.last_lid_motion < self.lid_settle_s:
+                return  # the lid is still opening
+            log.info("%s: power-up: fan off, it closes its lid itself", self.id)
+            self._power_up_go("stop")
+        if self.power_up == "stop":
+            if not self._power_up_on(0, now):
+                return
+            self._power_up_go(None if closes else "lid")  # the stop closed it, or a toggle does
+        if self.power_up == "lid":
+            if self.lid == 0:
+                self._power_up_go(None)
+            else:
+                self._add_wish("lid", 0)  # a toggle, once the fan's own lid motion has settled
+
+    def _power_up_on(self, target, now):
+        """True once the controller reports on=target (or, for on, after POWER_UP_TRIES); until
+        then asks for it, and after a try without an answer asks again once the controller is
+        heard again."""
+        if self.reported["on"] == target or self._pu_taken == target:
+            return True
+        if self._pu_asked is not None:  # asked, and the wish is gone without that report
+            if self._pu_unanswered is None:
+                self._pu_unanswered = now
+                self._pu_tries += 1
+                if self._pu_tries >= POWER_UP_TRIES:
+                    if target == 0:
+                        log.warning("%s: power-up given up: off not confirmed", self.id)
+                        self._power_up_go(None)
+                        return False
+                    log.warning("%s: power-up: on not confirmed, switching off anyway", self.id)
+                    self._pu_taken = 1  # switching off is the safe way on
+                    self.reported["on"] = None  # unknown now: "off" is sent whatever was reported
+                    self.saved["on"] = 1  # it may run (unreported): its "off" counts as a stop
+                    return True
+            if self.last_live is None or self.last_live <= self._pu_unanswered:
+                return False  # lost on the WiFi, perhaps: wait until the controller speaks again
+        if self.reported["mode"] == 1:
+            if self._pu_auto_asked:
+                log.warning("%s: power-up given up: the fan stays in Auto", self.id)
+                self._power_up_go(None)
+                return False
+            self._pu_auto_asked = True  # _add_wish leaves Auto first
+        self._pu_asked, self._pu_unanswered = now, None
+        self._add_wish("on", target)
+        return False
+
+    def _power_up_go(self, step):
+        self.power_up = step
+        if step is None:
+            self._pu_auto_asked = False
+        self._power_up_try_reset()
+        self._save()
+
+    def _power_up_try_reset(self):
+        self._pu_asked = None  # when the power-up last asked for "on"
+        self._pu_unanswered = None  # when that was found unanswered
+        self._pu_tries = 0
+        self._pu_taken = None  # 1: "on" never confirmed, the power-up goes on to "off" anyway
 
     def _encode(self, key, value):
         if key == "dir" and self.dir_swapped:
@@ -352,7 +427,7 @@ class VtWifiFan:
             return
         self.online = False
         self.inflight = None
-        self.power_up_run = False  # dropped with the wishes: nothing is resumed later
+        self._power_up_try_reset()  # the step is kept: it goes on when the controller is back
         wished = list(self.wish)
         self.wish.clear()
         for key in wished:
@@ -375,7 +450,7 @@ class VtWifiFan:
             if key not in self.wish:
                 self._show(key)
 
-    # ---- persistence: the lid belief, the last reports, the start of the Pi ----
+    # ---- persistence: the lid belief, the last reports, the start of the Pi, the power-up ----
 
     def _load(self):
         if not self.state_file:
@@ -390,6 +465,8 @@ class VtWifiFan:
                 self.saved = {k: v for k, v in reported.items() if k in LEAF and valid(k, v)}
             if isinstance(saved.get("boot"), str):
                 self.last_boot = saved["boot"]
+            if saved.get("power_up") in POWER_UP_STEPS:  # a driver restart in the middle of it
+                self.power_up = saved["power_up"]
         except (OSError, ValueError, AttributeError):
             pass
 
@@ -399,7 +476,8 @@ class VtWifiFan:
         try:
             tmp = self.state_file + ".tmp"
             with open(tmp, "w") as f:
-                json.dump({"lid": self.lid, "reported": self.saved, "boot": self.last_boot}, f)
+                json.dump({"lid": self.lid, "reported": self.saved, "boot": self.last_boot,
+                           "power_up": self.power_up}, f)
             os.replace(tmp, self.state_file)
         except OSError as e:
             log.warning("%s: cannot save state: %s", self.id, e)

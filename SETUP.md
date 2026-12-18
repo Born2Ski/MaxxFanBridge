@@ -379,12 +379,11 @@ That's it: the setup is done.
   it; switch the fan on yourself.
 - **After a power cut**, or any other start of the Pi (a reboot, a Venus OS update): the first
   time the Pi hears a fan, it switches that fan off and closes its lid, as Rijden does. A touch
-  on the card within the first seconds cancels that. A fan that was running with its lid open
-  may then run for about 10 seconds first: the Pi can't tell whether it is still running (only
-  the Pi lost power) or came back off (everything lost power), and only stopping it closes its
-  lid for sure. The lid is closed with the same toggle as always, so if
-  someone used Open/Close on the keypad since the last time the card moved the lid, it opens
-  instead; then press Open/Close on the keypad once.
+  on the card cancels that. A fan whose lid the Pi believes open (after Ventilatie slapen, for
+  instance) first runs for about 10 seconds and then stops: both fans close their lid by
+  themselves when they stop, and that works whatever the lid did meanwhile (keypad, remote, a
+  lost command), while the usual lid toggle would open a lid that is already closed. If the
+  WiFi drops or the driver restarts halfway, the Pi carries on once it hears the fan again.
 - **After an update** or a restart of the driver nothing moves. Until a fan reports again, its
   card shows the values it had before.
 - **Richting and Snelheid** only show while the fan runs: switch Motor on first, then set them.

@@ -232,7 +232,8 @@ def w_auto_keeps_wishes(vw):
 
 def w_power_up_every_start(vw):
     def first_contact(self):
-        self.power_up_pending = self.boot_id is not None  # a driver restart too
+        if self.boot_id is not None:
+            self.power_up = "start"  # a driver restart too
         self.last_boot = self.boot_id
         self._save()
     vw.VtWifiFan._first_contact_since_boot = first_contact
@@ -383,24 +384,44 @@ def main():
         run_w("WiFi: ignore off_closes_lid", w_kw(off_closes_lid=False), w.test_off_closes_lid),
         run_w("WiFi: power-up at every restart", w_power_up_every_start, w.test_after_a_pi_start_fan_off_and_lid_closed),
         run_w("WiFi: nothing after a Pi start", w_no_power_up, w.test_after_a_pi_start_fan_off_and_lid_closed),
-        run_w("WiFi: lid before the fan is off", w_lid_before_off, w.test_after_a_pi_start_fan_off_and_lid_closed),
-        run_w("WiFi: power-up toggles after a stop", w_source("and self.on_before_start != 0):",
-                                                          "and self.on_before_start != 0 and False):"),
+        run_w("WiFi: lid before the fan is off", w_lid_before_off, w.test_fan_off_before_the_lid_closes),
+        run_w("WiFi: power-up toggles after a stop", w_source("closes = bool(self.off_closes_lid)",
+                                                          "closes = False"),
               w.test_keuken_after_a_pi_dip),
         run_w("WiFi: power-up run never stopped", w_source(
-            'elif self.power_up_run and "on" not in self.wish and not self.inflight:', "elif False:"),
+            'log.info("%s: power-up: fan off, it closes its lid itself", self.id)\n'
+            '            self._power_up_go("stop")', "return"),
               w.test_keuken_after_a_pi_dip),
-        run_w("WiFi: power-up run ignores silence", w_source('self.saved["on"] = 1', "pass"),
+        run_w("WiFi: power-up run ignores silence", w_source(
+            'self.saved["on"] = 1  # it may run (unreported)', "pass  #"),
               w.test_keuken_after_a_pi_dip),
         run_w("WiFi: power-up run skips the stroke", w_source(
-            "if self.last_lid_motion is None or now - self.last_lid_motion >= self.lid_settle_s:", "if True:"),
+            "if self.last_lid_motion is not None and now - self.last_lid_motion < self.lid_settle_s:\n"
+            "                return  # the lid is still opening", "pass"),
               w.test_keuken_after_a_pi_dip),
-        run_w("WiFi: touch does not end the run", w_source("self.power_up_pending = self.power_up_run = False",
-                                                           "self.power_up_pending = False"),
+        run_w("WiFi: touch does not end the run", w_source(
+            "self._power_up_go(None)  # someone is there and decides", "pass"),
               w.test_keuken_after_a_pi_dip),
-        run_w("WiFi: power-up runs a fan that was off", w_source(
-            'self.on_before_start = self.saved.get("on")', "self.on_before_start = None"),
-              w.test_off_before_the_pi_start_is_not_run),
+        run_w("WiFi: power-up toggles a lid believed open", w_source(
+            "if closes and self.lid == 1 and on != 1:", "if False:"),
+              w.test_off_before_the_pi_start),
+        run_w("WiFi: power-up dropped when offline", w_source(
+            "self._power_up_try_reset()  # the step is kept", "self.power_up = None  #"),
+              w.test_power_up_survives_drops),
+        run_w("WiFi: power-up not kept over a restart", w_source(
+            'if saved.get("power_up") in POWER_UP_STEPS:', "if False:"),
+              w.test_power_up_survives_drops),
+        run_w("WiFi: power-up not tried again", w_source(
+            "if self._pu_tries >= POWER_UP_TRIES:", "if True:"),
+              w.test_power_up_survives_drops),
+        run_w("WiFi: power-up retries blind", w_source(
+            "return False  # lost on the WiFi, perhaps: wait until the controller speaks again", "pass"),
+              w.test_power_up_survives_drops),
+        run_w("WiFi: power-up gives up an unconfirmed on", w_source(
+            "if target == 0:\n                        log.warning", "if True:\n                        log.warning"),
+              w.test_keuken_after_a_pi_dip),
+        run_w("WiFi: power-up leaves Auto twice", w_source("if self._pu_auto_asked:", "if False:"),
+              w.test_after_a_pi_start_fan_off_and_lid_closed),
         run_w("WiFi: reports not remembered", w_reports_forgotten, w.test_restart_shows_the_last_reports),
         run_w("WiFi: stop not seen after restart", w_reports_forgotten, w.test_off_closes_lid),
         run_w("WiFi: memory stops commands", w_memory_stops_commands, w.test_restart_shows_the_last_reports),

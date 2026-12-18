@@ -81,10 +81,11 @@ How the cards behave:
 - **After a restart of the driver** (an update, a settings change) nothing moves and the cards
   show the last values the controllers reported, until they report again. **After the Pi
   starts** (a power cut, a reboot), the first time a controller is heard its fan is switched off
-  and its lid closed, as Rijden does; a touch within the first seconds cancels that. A fan that
-  closes its lid itself (`off_closes_lid = yes`) and was running before, with its lid open, first
-  gets Motor on and about 10 s later off: whether it still runs or came back off after the power
-  cut, the stop closes the lid.
+  and its lid closed, as Rijden does; a touch cancels that. A fan that closes its lid itself
+  (`off_closes_lid = yes`) gets no lid toggle then: with its lid believed open it first gets
+  Motor on and about 10 s later off, so the stop closes the lid whether the fan still ran, came
+  back off or had its lid closed by the keypad. A WiFi drop or a driver restart halfway only
+  pauses this; it goes on when the controller is heard again.
 - **Klep the wrong way round**: press Open/Close on the ceiling keypad or the remote once, so
   the fan matches the card. Tapping the card does not help: it sends a toggle.
 - Touching Motor, Snelheid, Richting or Klep while the fan is in Automatisch switches it to

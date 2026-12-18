@@ -116,11 +116,17 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   `on_opens_lid` / `off_closes_lid` (Keuken: off closes, seen) move the belief on a live start/stop;
   the last reports are persisted too and only *shown* after a restart (`saved`, also the "before"
   for start/stop); the first contact after each Pi start (Linux boot_id in the state file; none
-  stored = no action) wishes `on 0` + `lid 0` (Rijden) at the next quiet moment, a touch cancels it,
-  and the pre-cut `saved` is dropped; but an `off_closes_lid` fan believed open that ran before
-  the start and has not reported since gets `on 1`, then `on 0` after `lid_settle_s`
-  (`power_up_run`): it may still be running (Pi-only dip: off closes the lid and a toggle would
-  reopen it, the likely cause of Keuken opening after Pi starts) or have come back off, and only a seen stop closes the lid for sure; online = a live (non-retained) message within 150 s. `swap_direction`
+  stored = no action) starts the **power-up** (Rijden) at the next quiet moment, a touch cancels
+  it, and the pre-cut `saved` is dropped. It goes in steps `power_up` = start/run/stop/lid, kept
+  in the state file, so a broker or WiFi drop or a driver restart only pauses it (v2.15~6: a drop
+  between on and off left Keuken running with its lid open, found by simulation). An
+  `off_closes_lid` fan never gets a lid toggle from it (a toggle opens a lid the belief has
+  wrong): believed open and not reported running = `run` (`on 1`, `lid_settle_s`, then `on 0`;
+  owner's choice 2026-12-18, also when it was off before), else `stop`; other fans `stop`, then
+  `lid` (toggle if believed open). A power-up `on` without an answer is asked again only after
+  the controller spoke again (`POWER_UP_TRIES`, then off anyway; off: give up); Auto is left
+  once per power-up at most (maybe a toggle). Known limit: a fan in Auto whose controller never
+  says so ignores it all. Online = a live (non-retained) message within 150 s. `swap_direction`
   flips dir 0/1 (VanTurtle: "0 = maybe forward"). Source:
   https://vanturtle.com/vtsc-docs/smart-controller-wifi-firmware/
 - **Closing the lid switches the fan off** (owner's rule): `Fan._stop_before_closing` sends `on 0`
@@ -219,7 +225,8 @@ old one for a while (v2.8 bug: a moved card only showed after a restart), so nev
 setting back right after writing it (`test_presets.dutch_presets` mimics the delay). Other tests reuse
 it. Backends are tested against simulators: `SimFan` (test_vanturtle) and `Broker` + `SimController`
 (test_vtwifi, which models VanTurtle's documented MQTT behaviour plus what the Pi showed: `silent`,
-`burst`, `off_closes_lid`; direction both as toggle and absolute, and lost messages). Time is a fake
+`burst`, `off_closes_lid`; direction both as toggle and absolute, lost messages, WiFi drops
+(`wifi_down`) and driver restarts (`Rig.restart_driver`)). Time is a fake
 clock, never sleep. Temp files go in `.build/test-tmp`. `test_vtwifi.test_random_sequences` and
 `test_vtboard.test_random_lossy_link(seeds=…)` are property tests; when changing option W or E
 logic, also run them with a few thousand more seeds. When adding behaviour, add a mutant to
