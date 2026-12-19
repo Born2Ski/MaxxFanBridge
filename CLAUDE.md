@@ -173,6 +173,9 @@ Runs on Venus OS's Python: standard library + Victron's `velib_python` (`vedbus`
   1.4.8 reads only apps of Victron's app manager: make-plugin.sh also packs the second build with
   `LICENSE` (MIT, owner's choice) into `gui-plugin/MaxxFanBridge.gxa` (gui-v2's gxa builder; commit
   it), and `setup` runs `vam add` + `vam enable` when `vam` exists (unverified).
+- **Version page** (`MaxxFanBridge_Settings.qml`, owner's wish, `--settings`): opened from the
+  plugin's row in Settings, Integrations, UI plugins; shows the running driver's
+  `/FirmwareVersion`. gui-v2 draws that row itself, with no place for a version in it.
 - **gui-v2 plugin card** (`gui-plugin/MaxxFanBridge/`, v2.1; owner's v2 wish): one switch-pane card
   (`--card ... 2`, needs gui-v2 >= 1.4.6) with preset icon tiles (lit = preset `State` 1; Aangepast
   lit when none, tap opens `MaxxFanBridge_AllFans.qml` via a hidden `PluginListNavigation.click()`)

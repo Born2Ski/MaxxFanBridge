@@ -490,6 +490,21 @@ def test_tools_page(app):
     screenshot(view, "tools")
 
 
+def test_settings_page(app):
+    """Settings, Integrations, UI plugins, MaxxFanBridge: the version the driver runs."""
+    fans, presets, bus, sent = make_system()
+    view = load(bus, "MaxxFanBridge_Settings.qml", {"title": "MaxxFanBridge"})
+    rows = [(r.property("text"), r.property("secondaryText")) for r in list_rows(view)]
+    with open(os.path.join(ROOT, "version")) as f:
+        version = f.read().strip()
+    assert version.startswith("v") and rows == [("Firmwareversie", version)], rows
+    screenshot(view, "settings")
+    bus.services.clear()  # the driver stopped
+    bus.devicesChanged.emit()
+    rows = [(r.property("text"), r.property("secondaryText")) for r in list_rows(view)]
+    assert rows == [("Firmwareversie", "—")], rows
+
+
 def Q_ARG_INT(value):
     from PySide6.QtCore import Q_ARG
     return Q_ARG("QVariant", value)

@@ -41,7 +41,7 @@ for v in $GUIV2 $NEWGUIV2; do
 done
 
 version=$(sed 's/^v//' version)
-integrations="--card MaxxFanBridge_Card.qml 2 --navigation MaxxFanBridge_Ventilatie.qml icon_fan.svg Ventilatie BeforeLevels"
+integrations="--settings MaxxFanBridge_Settings.qml --card MaxxFanBridge_Card.qml 2 --navigation MaxxFanBridge_Ventilatie.qml icon_fan.svg Ventilatie BeforeLevels"
 
 # The compiler packs every file in the folder it runs in, and writes its work files there.
 rm -rf "$build/MaxxFanBridge"

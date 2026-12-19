@@ -8,4 +8,5 @@ QtObject {
 	readonly property string unknown: "Onbekend"
 	readonly property string status: "Status"
 	readonly property string reset: "Reset"
+	readonly property string firmware_version: "Firmwareversie"
 }

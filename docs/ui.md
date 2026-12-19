@@ -199,6 +199,9 @@ icon buttons instead of Aan/Uit rows (owner's choice). On the Pi's 800 × 480 sc
   fan itself keeps working. Both texts come from the driver (`[gui] language`).
 - **Onderhoud** (the last tile) opens a page with *Opslaan als* and *Reset: kalibreren*, which
   behave as on the Onderhoud card. Its name is that card's name.
+- **Which version runs**: *Settings → Integrations*, at the bottom under *UI plugins*, tap
+  *MaxxFanBridge* (*MaxxFan* on gui-v2 1.4.7 and later). It shows the version the driver is
+  running, or "—" when the driver isn't running.
 - Remote Console on a phone (portrait): the tiles take two rows and the panels are stacked.
 - Everything the page shows comes from the driver, like the cards; only the bar title
   "Ventilatie" is fixed in the plugin.

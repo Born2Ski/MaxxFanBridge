@@ -138,10 +138,12 @@ def test_plugin_card():
         assert plugin["version"] == read("version").strip().lstrip("v"), "rebuild with the new version"
         qrc = "qrc:/%s/" % name
         assert plugin["integrations"] == [
+            {"type": 1, "url": qrc + "MaxxFanBridge_Settings.qml"},
             {"type": 3, "url": qrc + "MaxxFanBridge_Ventilatie.qml", "icon": qrc + "icon_fan.svg",
              "title": "Ventilatie", "location": 4},
             {"type": 5, "url": qrc + "MaxxFanBridge_Card.qml", "cardType": 2}], \
-            "the Ventilatie page before Levels in the bottom bar, and one card in the switch pane"
+            "the version page behind Settings, Integrations, the Ventilatie page before Levels in the " \
+            "bottom bar, and one card in the switch pane"
     # gui-v2 1.4.8 and later only load apps that Victron's app manager installed: the second build,
     # unchanged, in an app file with the licence (gui-v2's .github/gui-plugins.md, "Packing an app").
     import io

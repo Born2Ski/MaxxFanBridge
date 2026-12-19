@@ -504,6 +504,8 @@ def main():
     ]
     page, tools = "MaxxFanBridge_Ventilatie.qml", "MaxxFanBridge_Tools.qml"
     results += [
+        run_plugin("settings page: the product instead of the version", "MaxxFanBridge_Settings.qml",
+                   '"/FirmwareVersion"', '"/ProductName"'),
         run_plugin("page: speed segment one too low", page, "panel.write(speedItem, (index + 1) * 10)",
                    "panel.write(speedItem, index * 10)"),
         run_plugin("page: Motor usable when offline", page,
